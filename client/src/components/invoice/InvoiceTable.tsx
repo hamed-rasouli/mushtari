@@ -77,7 +77,7 @@ export default function InvoiceTable({
             className={`grid ${COL_CLASSES} text-center border-b border-black last:border-b-0 ${
               isEven ? "bg-white" : "bg-gray-50"
             }`}
-            style={{ height: "42px" }}
+            style={{ height: "38px" }}
           >
             {/* Row number */}
             <div

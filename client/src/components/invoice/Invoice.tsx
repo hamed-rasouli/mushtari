@@ -138,10 +138,11 @@ export default function Invoice({ data }: InvoiceProps) {
                 </div>
               )}
 
-              {/* ---- FOOTER with page number (shown on every page) ---- */}
-              <div className="px-4 pb-4">
+              {/* ---- FOOTER with address & note ---- */}
+              <div className="px-4 pb-4" style={{ pageBreakInside: "avoid" }}>
                 <InvoiceFooter address={data.address} noteNumber={data.noteNumber} pageNumber={pageIdx + 1} totalPages={pageCount} textColor={data.textColor} />
               </div>
+
             </div>
           </div>
         );

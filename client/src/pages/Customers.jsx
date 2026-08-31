@@ -1170,7 +1170,7 @@ export default function Customers() {
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                   }`}
                 >
-                  + دریافت
+                  + رسیدگی
                 </button>
                 <button
                   type="button"
@@ -1183,7 +1183,7 @@ export default function Customers() {
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                   }`}
                 >
-                  - پرداخت
+                  - بردگی
                 </button>
               </div>
 
@@ -1211,7 +1211,7 @@ export default function Customers() {
                     : "bg-red-500 hover:bg-red-600"
                 }`}
               >
-                {transactionData.type === "credit" ? "دریافت" : "پرداخت"}{" "}
+                {transactionData.type === "credit" ? "رسیدگی" : "بردگی"}{" "}
                 {formatNumber(transactionData.amount) || "0.00"}
               </button>
             </form>
