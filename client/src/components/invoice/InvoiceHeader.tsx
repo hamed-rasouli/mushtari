@@ -91,7 +91,7 @@ const EntryLine = ({
 }) => {
   return (
     <div
-      className="text-[11px] leading-snug"
+      className="text-[13px] leading-snug"
       style={{ color: textColor }}
     >
       {entry.label && (
@@ -160,7 +160,7 @@ export default function InvoiceHeader({
             </div>
             {companySubtitle && (
               <div
-                className="text-[11px] leading-snug mt-0.5"
+                className="text-[13px] leading-snug mt-0.5"
                 style={{ color: textColor }}
               >
                 {companySubtitle}
@@ -194,7 +194,7 @@ export default function InvoiceHeader({
       >
         {/* Right: "صورت حساب مشتری : [Customer Name]" */}
         <div
-          className="px-4 py-1.5 text-[11px] font-medium"
+          className="px-4 py-2 text-[13px] font-medium"
           style={{ color: textColor }}
         >
           صورت حساب مشتری : <span className="font-bold">{customer}</span>
@@ -202,7 +202,7 @@ export default function InvoiceHeader({
 
         {/* Left: orange box with invoice number + date */}
         <div
-          className="ms-auto px-4 py-1.5 text-[11px] font-bold flex items-center gap-3"
+          className="ms-auto px-4 py-2 text-[13px] font-bold flex items-center gap-3"
           style={{ color: textColor }}
         >
           <span>شماره فاکتور: {toPersianDigits(invoiceNumber)}</span>

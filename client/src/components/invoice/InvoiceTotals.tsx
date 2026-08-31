@@ -47,13 +47,13 @@ function TotalRow({
   return (
     <div
       className={`flex items-center ${
-        isLarge ? "py-2" : "py-[5px]"
+        isLarge ? "py-3" : "py-[8px]"
       } ${showBorder ? "border-b border-black" : ""}`}
     >
       {/* Right side: label */}
       <div
         className={`px-4 ${
-          isLarge ? "text-sm" : "text-[12px]"
+          isLarge ? "text-base" : "text-[13px]"
         } ${isBold ? "font-bold" : "font-medium"}`}
         style={{
           color: textColor,
@@ -67,7 +67,7 @@ function TotalRow({
       {/* Left side: value field */}
       <div
         className={`flex-1 flex items-center justify-end px-4 ${
-          isLarge ? "text-sm" : "text-[12px]"
+          isLarge ? "text-base" : "text-[13px]"
         } ${isBold ? "font-bold" : ""}`}
         style={{
           direction: "ltr",

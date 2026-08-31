@@ -50,8 +50,7 @@ export default function InvoiceTable({
   return (
     <div className="border-2 border-black border-t-0">
       {/* Column headers */}
-      <div
-        className={`grid ${COL_CLASSES} border-b border-black text-center`}
+      <div            className={`grid ${COL_CLASSES} border-b border-black text-center`}
         style={{
           backgroundColor: headerColor,
         }}
@@ -59,7 +58,7 @@ export default function InvoiceTable({
         {COL_HEADERS.map((header) => (
           <div
             key={header}
-            className={`py-[6px] text-[11px] font-bold border-l border-black last:border-l-0 ${
+            className={`py-[8px] text-[13px] font-bold border-l border-black last:border-l-0 ${
               header === "تفصیلات" ? "text-start pr-3" : ""
             }`}
             style={{ color: textColor }}
@@ -78,11 +77,11 @@ export default function InvoiceTable({
             className={`grid ${COL_CLASSES} text-center border-b border-black last:border-b-0 ${
               isEven ? "bg-white" : "bg-gray-50"
             }`}
-            style={{ height: "32px" }}
+            style={{ height: "42px" }}
           >
             {/* Row number */}
             <div
-              className="flex items-center justify-center border-l border-black text-[11px] font-mono"
+              className="flex items-center justify-center border-l border-black text-[13px] font-mono"
               style={{ color: textColor }}
             >
               {idx + 1}
@@ -90,7 +89,7 @@ export default function InvoiceTable({
 
             {/* Description */}
             <div
-              className="flex items-center border-l border-black text-[11px] text-start px-2 leading-tight overflow-hidden"
+              className="flex items-center border-l border-black text-[13px] text-start px-2 leading-tight overflow-hidden"
               style={{ color: textColor }}
             >
               {row.description || "\u00A0"}
@@ -98,7 +97,7 @@ export default function InvoiceTable({
 
             {/* Count (تعداد) */}
             <div
-              className="flex items-center justify-center border-l border-black text-[11px]"
+              className="flex items-center justify-center border-l border-black text-[13px]"
               style={{ color: textColor }}
             >
               {row.count > 0 && !row.isPlaceholder
@@ -108,7 +107,7 @@ export default function InvoiceTable({
 
             {/* Kilo (کیلو) */}
             <div
-              className="flex items-center justify-center border-l border-black text-[11px]"
+              className="flex items-center justify-center border-l border-black text-[13px]"
               style={{ color: textColor }}
             >
               {row.kilo > 0 && !row.isPlaceholder
@@ -118,7 +117,7 @@ export default function InvoiceTable({
 
             {/* Price (قی) — unit price */}
             <div
-              className="flex items-center justify-end border-l border-black text-[11px] px-1.5"
+              className="flex items-center justify-end border-l border-black text-[13px] px-1.5"
               style={{ color: textColor }}
             >
               {row.price > 0 && !row.isPlaceholder
@@ -128,7 +127,7 @@ export default function InvoiceTable({
 
             {/* Amount (مبلغ) — line total */}
             <div
-              className="flex items-center justify-end text-[11px] font-semibold px-1.5"
+              className="flex items-center justify-end text-[13px] font-semibold px-1.5"
               style={{ color: textColor }}
             >
               {row.amount > 0 && !row.isPlaceholder

@@ -19,7 +19,7 @@ export default function InvoiceFooter({
 }: InvoiceFooterProps) {
   return (
     <div
-      className="text-center mt-3 pt-2 text-[10px] leading-relaxed px-4"
+      className="text-center mt-3 pt-2 text-[12px] leading-relaxed px-4"
       style={{ color: textColor }}
     >
       <p>آدرس: {address}</p>
@@ -30,7 +30,7 @@ export default function InvoiceFooter({
       )}
       {pageNumber !== undefined && totalPages !== undefined && (
         <p
-          className="mt-1 text-[9px]"
+          className="mt-1 text-[11px]"
           style={{ color: textColor, opacity: 0.6 }}
         >
           صفحه {pageNumber} از {totalPages}
