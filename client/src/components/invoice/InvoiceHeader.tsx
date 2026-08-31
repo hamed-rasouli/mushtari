@@ -1,16 +1,15 @@
-import type { InvoiceData, HeaderEntry } from "./types";
+import type { HeaderEntry } from "./types";
 
 interface InvoiceHeaderProps {
   companyName: string;
   companySubtitle?: string;
   entries: HeaderEntry[];
-  customer: InvoiceData["customer"];
-  date: InvoiceData["date"];
-  invoiceNumber: InvoiceData["invoiceNumber"];
+  customer: string;
+  date: string;
+  invoiceNumber: string;
+  amount?: number;
   logo?: string;
-  /** Logo placement: "top" | "center" | "bottom" */
   logoPosition?: string;
-  /** Logo horizontal alignment: "center" | "left" | "right" */
   logoAlign?: string;
   headerColor?: string;
   textColor?: string;
@@ -33,14 +32,44 @@ const toPersianDigits = (str: string): string => {
   return str.replace(/[0-9]/g, (d) => persian[d] ?? d);
 };
 
-/** Render logo image at a given position and alignment in the header block */
-const LogoBlock = ({ logo, position, align }: { logo: string; position: string; align?: string }) => {
-  const marginBottom = position === "top" ? "0.75rem" : position === "center" ? "0.5rem" : "0";
-  const marginTop = position === "bottom" ? "0.75rem" : position === "center" ? "0.5rem" : "0";
-  // In RTL layout, justify-start = right, justify-end = left
-  const justifyClass = align === "left" ? "justify-end" : align === "right" ? "justify-start" : "justify-center";
+/** Format a number to Persian locale with 2 decimal places */
+const formatNum = (n: number): string => {
+  if (isNaN(n)) return "۰.۰۰";
+  return n.toLocaleString("fa-IR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+/** Render logo image */
+const LogoBlock = ({
+  logo,
+  position,
+  align,
+}: {
+  logo: string;
+  position: string;
+  align?: string;
+}) => {
+  const marginBottom =
+    position === "top" ? "0.75rem" : position === "center" ? "0.5rem" : "0";
+  const marginTop =
+    position === "bottom"
+      ? "0.75rem"
+      : position === "center"
+        ? "0.5rem"
+        : "0";
+  const justifyClass =
+    align === "left"
+      ? "justify-end"
+      : align === "right"
+        ? "justify-start"
+        : "justify-center";
   return (
-    <div className={`flex ${justifyClass}`} style={{ marginBottom, marginTop }}>
+    <div
+      className={`flex ${justifyClass}`}
+      style={{ marginBottom, marginTop }}
+    >
       <img
         src={logo}
         alt="لوگو"
@@ -51,84 +80,26 @@ const LogoBlock = ({ logo, position, align }: { logo: string; position: string; 
 };
 
 /**
- * Render a single header entry in a grid cell.
- * - If label is empty, the value is shown centered (title/subtitle style).
- * - If label is present, it's shown above the value in smaller opaque text.
+ * Render a single header entry as a phone/info line.
  */
-const GridEntryBlock = ({
+const EntryLine = ({
   entry,
   textColor,
 }: {
   entry: HeaderEntry;
   textColor?: string;
 }) => {
-  const hasLabel = entry.label.trim().length > 0;
-
-  if (!hasLabel) {
-    return (
-      <div className="w-full text-center" style={{ marginBottom: "2px" }}>
-        <span className="text-xs" style={{ color: textColor, lineHeight: "1.3" }}>
-          {entry.value}
+  return (
+    <div
+      className="text-[11px] leading-snug"
+      style={{ color: textColor }}
+    >
+      {entry.label && (
+        <span className="font-medium" style={{ opacity: 0.7 }}>
+          {entry.label}:{" "}
         </span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-w-[100px] flex-1" style={{ flex: "1 1 0%" }}>
-      <div
-        className="text-[10px] font-medium leading-tight"
-        style={{ color: textColor, opacity: 0.6 }}
-      >
-        {entry.label}
-      </div>
-      <div
-        className="text-[12px] font-bold leading-snug whitespace-pre-wrap"
-        style={{ color: textColor }}
-      >
-        {toPersianDigits(entry.value)}
-      </div>
-    </div>
-  );
-};
-
-/**
- * Layout:
- * - companyName + companySubtitle → full-width centered header at the top
- * - entries → split into two columns below (first half on right, second half on left)
- */
-const ContentLayout = ({
-  entries,
-  textColor,
-}: {
-  entries: HeaderEntry[];
-  textColor?: string;
-}) => {
-  const mid = Math.ceil(entries.length / 2);
-  const rightCol = entries.slice(0, mid);
-  const leftCol = entries.slice(mid);
-
-  if (entries.length === 0) return null;
-
-  return (
-    <div className="flex items-start justify-between gap-3">
-      {/* Right column (visual right in RTL) — first half */}
-      {rightCol.length > 0 && (
-        <div className="flex flex-col gap-1.5 min-w-0" style={{ flex: "0 0 auto" }}>
-          {rightCol.map((entry, idx) => (
-            <GridEntryBlock key={`rt-${idx}`} entry={entry} textColor={textColor} />
-          ))}
-        </div>
       )}
-
-      {/* Left column (visual left in RTL) — second half */}
-      {leftCol.length > 0 && (
-        <div className="flex flex-col gap-1.5 min-w-0" style={{ flex: "0 0 auto", textAlign: "left" }}>
-          {leftCol.map((entry, idx) => (
-            <GridEntryBlock key={`lt-${idx}`} entry={entry} textColor={textColor} />
-          ))}
-        </div>
-      )}
+      <span className="font-bold">{toPersianDigits(entry.value)}</span>
     </div>
   );
 };
@@ -140,17 +111,23 @@ export default function InvoiceHeader({
   customer,
   date,
   invoiceNumber,
+  amount,
   logo,
   logoPosition = "top",
   logoAlign = "center",
   headerColor = "#cddfb8",
   textColor,
 }: InvoiceHeaderProps) {
+  // Split entries into right (first half) and left (second half)
+  const mid = Math.ceil(entries.length / 2);
+  const rightEntries = entries.slice(0, mid);
+  const leftEntries = entries.slice(mid);
+
   return (
     <>
-      {/* Green header block */}
+      {/* ── Green header block ── */}
       <div
-        className="border-2 border-black px-6 py-4"
+        className="border-2 border-black"
         style={{ backgroundColor: headerColor }}
       >
         {/* Logo — top position */}
@@ -158,23 +135,46 @@ export default function InvoiceHeader({
           <LogoBlock logo={logo} position="top" align={logoAlign} />
         )}
 
-        {/* ── Company name + subtitle (fixed header) ── */}
-        <div className="text-center">
-          <span
-            className="text-xl font-bold leading-tight"
-            style={{ color: textColor }}
-          >
-            {companyName}
-          </span>
-          {companySubtitle && (
-            <p className="text-xs leading-snug mt-1" style={{ color: textColor }}>
-              {companySubtitle}
-            </p>
-          )}
-        </div>
+        {/* ── Main header row: phones-right | company-name | phones-left ── */}
+        <div
+          className="grid items-center"
+          style={{
+            gridTemplateColumns: "1fr auto 1fr",
+            padding: "8px 12px",
+          }}
+        >
+          {/* Right column — first half of entries (visual right in RTL) */}
+          <div className="flex flex-col gap-0.5" style={{ textAlign: "right" }}>
+            {rightEntries.map((entry, idx) => (
+              <EntryLine key={`r-${idx}`} entry={entry} textColor={textColor} />
+            ))}
+          </div>
 
-        {/* ── Entries (phones, info) split into two side columns ── */}
-        <ContentLayout entries={entries} textColor={textColor} />
+          {/* Center — company name + subtitle */}
+          <div className="text-center px-4">
+            <div
+              className="text-lg font-bold leading-tight"
+              style={{ color: textColor }}
+            >
+              {companyName}
+            </div>
+            {companySubtitle && (
+              <div
+                className="text-[11px] leading-snug mt-0.5"
+                style={{ color: textColor }}
+              >
+                {companySubtitle}
+              </div>
+            )}
+          </div>
+
+          {/* Left column — second half of entries (visual left in RTL) */}
+          <div className="flex flex-col gap-0.5" style={{ textAlign: "left" }}>
+            {leftEntries.map((entry, idx) => (
+              <EntryLine key={`l-${idx}`} entry={entry} textColor={textColor} />
+            ))}
+          </div>
+        </div>
 
         {/* Logo — center position */}
         {logo && logoPosition === "center" && (
@@ -187,25 +187,28 @@ export default function InvoiceHeader({
         )}
       </div>
 
-      {/* Info row below header: date | customer | invoice number */}
+      {/* ── Info row: customer name | invoice number + date in orange box ── */}
       <div
-        className="border-x-2 border-black px-4 py-2 flex items-center justify-between text-xs"
-        style={{ borderBottom: "2px solid black", backgroundColor: "white", color: textColor }}
+        className="border-x-2 border-b-2 border-black flex items-center"
+        style={{ backgroundColor: "white" }}
       >
-        <span style={{ color: textColor }}>
-          <span className="font-medium ml-1" style={{ color: textColor, opacity: 0.7 }}>تاریخ:</span>
-          <span className="font-bold">{date}</span>
-        </span>
-        <span className="text-center flex-1 px-4" style={{ color: textColor }}>
-          <span className="font-medium ml-1" style={{ opacity: 0.7 }}>مشتری:</span>
-          <span className="font-bold">{customer}</span>
-        </span>
-        <span className="text-end" style={{ color: textColor }}>
-          <span className="font-medium ml-1" style={{ opacity: 0.7 }}>شماره:</span>
-          <span className="font-bold" dir="ltr">
-            {invoiceNumber}
-          </span>
-        </span>
+        {/* Right: "صورت حساب مشتری : [Customer Name]" */}
+        <div
+          className="px-4 py-1.5 text-[11px] font-medium"
+          style={{ color: textColor }}
+        >
+          صورت حساب مشتری : <span className="font-bold">{customer}</span>
+        </div>
+
+        {/* Left: orange box with invoice number + date */}
+        <div
+          className="ms-auto px-4 py-1.5 text-[11px] font-bold flex items-center gap-3"
+          style={{ color: textColor }}
+        >
+          <span>شماره فاکتور: {toPersianDigits(invoiceNumber)}</span>
+          <span style={{ opacity: 0.7 }}>|</span>
+          <span>تاریخ: {date}</span>
+        </div>
       </div>
     </>
   );

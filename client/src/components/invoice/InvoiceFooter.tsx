@@ -6,15 +6,33 @@ interface InvoiceFooterProps {
   totalPages?: number;
   /** Text color */
   textColor?: string;
+  /** Note number (شماره نوت) */
+  noteNumber?: string;
 }
 
-export default function InvoiceFooter({ address, pageNumber, totalPages, textColor }: InvoiceFooterProps) {
+export default function InvoiceFooter({
+  address,
+  pageNumber,
+  totalPages,
+  textColor,
+  noteNumber,
+}: InvoiceFooterProps) {
   return (
-    <div className="text-center mt-3 pt-2 text-[10px] leading-relaxed px-4" style={{ color: textColor }}>
+    <div
+      className="text-center mt-3 pt-2 text-[10px] leading-relaxed px-4"
+      style={{ color: textColor }}
+    >
       <p>آدرس: {address}</p>
-      <p className="mt-1 font-medium">این فاکتور بدون مهر اعتبار ندارد</p>
+      {noteNumber && (
+        <p className="mt-1">
+          نوت: {noteNumber}
+        </p>
+      )}
       {pageNumber !== undefined && totalPages !== undefined && (
-        <p className="mt-1 text-[9px]" style={{ color: textColor, opacity: 0.6 }}>
+        <p
+          className="mt-1 text-[9px]"
+          style={{ color: textColor, opacity: 0.6 }}
+        >
           صفحه {pageNumber} از {totalPages}
         </p>
       )}

@@ -9,12 +9,15 @@ const defaultSettings = {
   companySubtitle: "وارد کننده انواع مواد خام شوید",
   /** Dynamic list of label/value pairs shown in the invoice header below the company name */
   headerEntries: [
-    { label: "تلفن", value: "۰۲۱-۳۶۰۰-۰۰۱" },
-    { label: "تلفن", value: "۰۲۱-۳۶۰۰-۰۰۲" },
-    { label: "آدرس", value: "هرات، جاده بهزاد، مارکیت فلان، طبقه دوم" },
+    { label: "", value: "۰۷۶۲۵۷۹۶۲" },
+    { label: "", value: "۰۷۹۴۸۷۱۳۳۸" },
+    { label: "", value: "۰۷۸۶۸۰۶۸۳۶" },
+    { label: "", value: "۰۷۰۴۸۶۷۲۵۶" },
   ],
   /** Company address printed in the footer */
   address: "هرات، جاده بهزاد، مارکیت فلان، طبقه دوم",
+  /** Note number displayed in the footer */
+  noteNumber: "",
   /** Optional company logo (base64 data URL) */
   logo: "",
   /** Logo placement: "top" (above title), "center" (between title & entries), "bottom" (below entries) */

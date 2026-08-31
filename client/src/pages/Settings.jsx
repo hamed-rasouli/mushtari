@@ -456,7 +456,7 @@ export default function Settings() {
                     />
                   </div>
 
-                  {/* ── Entries (phones, info) split into two side columns ── */}
+                  {/* ── Entries: phones split into right and left columns ── */}
                   {(() => {
                     const entries = invoiceForm.headerEntries || [];
                     const tc = invoiceForm.textColor || "#1f2937";
@@ -556,17 +556,13 @@ export default function Settings() {
                     color: invoiceForm.textColor || "#1f2937",
                   }}
                 >
-                  <span style={{ opacity: 0.7 }}>
-                    <span className="ml-1" style={{ opacity: 0.5 }}>تاریخ:</span>
-                    <span className="font-bold">۱۴۰۳/۰۴/۲۲</span>
+                  <span className="text-[11px] font-medium">
+                    صورت حساب مشتری : <span className="font-bold">مشتری نمونه</span>
                   </span>
-                  <span className="text-center flex-1 px-4" style={{ opacity: 0.7 }}>
-                    <span className="ml-1" style={{ opacity: 0.5 }}>مشتری:</span>
-                    <span className="font-bold">مشتری نمونه</span>
-                  </span>
-                  <span style={{ opacity: 0.7 }}>
-                    <span className="ml-1" style={{ opacity: 0.5 }}>شماره:</span>
-                    <span className="font-bold">______</span>
+                  <span className="ms-auto text-[11px] font-bold flex items-center gap-3">
+                    <span>شماره فاکتور: ______</span>
+                    <span style={{ opacity: 0.7 }}>|</span>
+                    <span>تاریخ: ۱۴۰۳/۰۴/۲۲</span>
                   </span>
                 </div>
 
@@ -578,7 +574,7 @@ export default function Settings() {
                     color: invoiceForm.textColor || "#1f2937",
                   }}
                 >
-                  {["#", "شرح", "تعداد", "کیلو", "فی", "مبلغ"].map((h, i) => (
+                  {["شماره", "تفصیلات", "تعداد", "کیلو", "قی", "مبلغ"].map((h, i) => (
                     <div
                       key={i}
                       className="flex-1 text-center py-1.5 border-l border-black last:border-l-0"
@@ -605,24 +601,47 @@ export default function Settings() {
                 </div>
 
                 {/* ── Totals preview ── */}
-                <div className="px-3 py-1.5 text-[10px]" style={{ color: invoiceForm.textColor || "#1f2937" }}>
-                  <div className="flex justify-between py-0.5">
-                    <span style={{ opacity: 0.7 }}>مجموع</span>
+                <div className="text-[10px]" style={{ color: invoiceForm.textColor || "#1f2937" }}>
+                  <div className="flex items-center justify-between py-1 px-3 border-b border-black">
+                    <span className="font-medium">مجموع</span>
                     <span className="font-bold">۵۰٬۰۰۰</span>
                   </div>
-                  <div className="flex justify-between py-0.5 font-bold border-t border-black">
-                    <span>بدهی قبلی</span>
-                    <span>۱۰٬۰۰۰</span>
+                  <div className="flex items-center justify-between py-1 px-3 border-b border-black">
+                    <span className="font-medium">بدهی قبلی</span>
+                    <span className="font-bold">۱۰٬۰۰۰</span>
                   </div>
-                  <div className="flex justify-between py-0.5 font-bold">
-                    <span>مجموع کل</span>
-                    <span>۶۰٬۰۰۰</span>
+                  <div className="flex items-center justify-between py-1 px-3 border-b border-black">
+                    <span className="font-bold">مجموع کل</span>
+                    <span className="font-bold">۶۰٬۰۰۰</span>
+                  </div>
+                  <div className="flex items-center justify-between py-1 px-3 border-b border-black">
+                    <span className="font-medium">پرداخت</span>
+                    <span className="font-bold">۰</span>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5 px-3">
+                    <span className="font-bold text-[11px]">باقی مانده</span>
+                    <span className="font-bold text-[11px]">۶۰٬۰۰۰</span>
                   </div>
                 </div>
 
-                {/* ── Footer preview ── */}
-                <div className="text-center text-[9px] py-1.5 px-3 border-t border-black" style={{ opacity: 0.6 }}>
-                  آدرس: {invoiceForm.address || "آدرس خود را وارد کنید..."}
+                {/* ── Footer preview (editable) ── */}
+                <div className="text-center text-[9px] py-1.5 px-3 border-t border-black">
+                  <div>
+                    <span style={{ opacity: 0.6 }}>آدرس: </span>
+                    <input type="text" value={invoiceForm.address || ""}
+                      onChange={(e) => handleInvoiceInputChange("address", e.target.value)}
+                      className="bg-transparent text-center outline-none p-0 m-0 w-auto focus-visible:ring-1 focus-visible:ring-indigo-400/40 rounded-sm"
+                      style={{ color: invoiceForm.textColor || "#1f2937", opacity: 0.6, minWidth: "200px" }}
+                      placeholder="آدرس خود را وارد کنید..." />
+                  </div>
+                  <div className="mt-0.5">
+                    <span style={{ opacity: 0.6 }}>نوت: </span>
+                    <input type="text" value={invoiceForm.noteNumber || ""}
+                      onChange={(e) => handleInvoiceInputChange("noteNumber", e.target.value)}
+                      className="bg-transparent text-center outline-none p-0 m-0 w-auto focus-visible:ring-1 focus-visible:ring-indigo-400/40 rounded-sm"
+                      style={{ color: invoiceForm.textColor || "#1f2937", opacity: 0.6, minWidth: "200px" }}
+                      placeholder="شماره نوت..." />
+                  </div>
                 </div>
               </div>
 
@@ -711,21 +730,7 @@ export default function Settings() {
                 )}
               </div>
 
-              {/* ── Address ── */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  آدرس (پاورقی فاکتور)
-                </label>
-                <textarea
-                  value={invoiceForm.address}
-                  onChange={(e) =>
-                    handleInvoiceInputChange("address", e.target.value)
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
-                  rows={2}
-                  placeholder="آدرس شرکت خود را وارد کنید"
-                />
-              </div>
+
 
               {/* ── Color Settings ── */}
               <div className="border-t border-gray-200 pt-5 space-y-4">

@@ -440,14 +440,8 @@ export default function Customers() {
   const totalCustomers = customersData.length;
 
   // Derive Invoice print data from the current invoice editing state
-  const invoicePrintData = isInvoiceOpen ? {
-    headerEntries: invoiceSettings.headerEntries,
-    customer: invoiceCustomer?.fullName || "-",
-    date: invoiceData.dueDate || todayShamsi(),
-    invoiceNumber: invoiceData.invoiceNumber || "______",
-    previousDebt: parseFloat(invoiceCustomer?.accountBalance || 0),
-    paid: parseFloat(String(invoiceData.paidAmount).replace(/,/g, "")) || 0,
-    items: invoiceData.items
+  const invoicePrintData = isInvoiceOpen ? (() => {
+    const items = invoiceData.items
       .filter((item) => item.description.trim())
       .map((item) => {
         const kilo = parseFloat(String(item.kilo).replace(/,/g, "")) || 0;
@@ -462,15 +456,28 @@ export default function Customers() {
           price,
           amount: qty * price,
         };
-      }),
-    address: invoiceSettings.address,
-    logo: invoiceSettings.logo,
-    logoPosition: invoiceSettings.logoPosition,
-    logoAlign: invoiceSettings.logoAlign,
-    headerColor: invoiceSettings.headerColor,
-    backgroundColor: invoiceSettings.backgroundColor,
-    textColor: invoiceSettings.textColor,
-  } : null;
+      });
+    return {
+      companyName: invoiceSettings.companyName,
+      companySubtitle: invoiceSettings.companySubtitle,
+      headerEntries: invoiceSettings.headerEntries,
+      customer: invoiceCustomer?.fullName || "-",
+      date: invoiceData.dueDate || todayShamsi(),
+      invoiceNumber: invoiceData.invoiceNumber || "______",
+      previousDebt: parseFloat(invoiceCustomer?.accountBalance || 0),
+      paid: parseFloat(String(invoiceData.paidAmount).replace(/,/g, "")) || 0,
+      amount: items.reduce((sum, item) => sum + item.amount, 0),
+      items,
+      address: invoiceSettings.address,
+      noteNumber: invoiceSettings.noteNumber,
+      logo: invoiceSettings.logo,
+      logoPosition: invoiceSettings.logoPosition,
+      logoAlign: invoiceSettings.logoAlign,
+      headerColor: invoiceSettings.headerColor,
+      backgroundColor: invoiceSettings.backgroundColor,
+      textColor: invoiceSettings.textColor,
+    };
+  })() : null;
 
   return (
     <>

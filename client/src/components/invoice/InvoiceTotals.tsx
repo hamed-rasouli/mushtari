@@ -30,6 +30,8 @@ interface TotalRowProps {
   isLarge?: boolean;
   showBorder?: boolean;
   textColor?: string;
+  /** Show a dollar sign prefix in the value field */
+  showDollar?: boolean;
 }
 
 function TotalRow({
@@ -40,34 +42,46 @@ function TotalRow({
   isLarge = false,
   showBorder = true,
   textColor = "#1f2937",
+  showDollar = true,
 }: TotalRowProps & { textColor?: string }) {
   return (
     <div
-      className={`flex items-center justify-between px-4 ${
+      className={`flex items-center ${
         isLarge ? "py-2" : "py-[5px]"
-      } ${showBorder ? "border-b border-black" : ""} ${
-        isBold ? "font-bold" : ""
-      }`}
+      } ${showBorder ? "border-b border-black" : ""}`}
     >
-      <span
-        className={`${isLarge ? "text-sm" : "text-[12px]"} ${
-          isBold ? "font-bold" : ""
-        }`}
-        style={{ color: isBold ? textColor : undefined, opacity: isBold ? 1 : 0.7 }}
+      {/* Right side: label */}
+      <div
+        className={`px-4 ${
+          isLarge ? "text-sm" : "text-[12px]"
+        } ${isBold ? "font-bold" : "font-medium"}`}
+        style={{
+          color: textColor,
+          flex: "0 0 auto",
+          textAlign: "right",
+        }}
       >
         {label}
-      </span>
-      <span
-        className={`${isLarge ? "text-sm" : "text-[12px]"} ${isBold ? "font-bold" : ""}`}
+      </div>
+
+      {/* Left side: value field */}
+      <div
+        className={`flex-1 flex items-center justify-end px-4 ${
+          isLarge ? "text-sm" : "text-[12px]"
+        } ${isBold ? "font-bold" : ""}`}
         style={{
           direction: "ltr",
-          textAlign: "right",
           color: isNegative ? "#dc2626" : textColor,
           fontWeight: isNegative ? 700 : isBold ? 700 : undefined,
         }}
       >
-        {formatNum(value)}
-      </span>
+        {showDollar && (
+          <span className="mr-2" style={{ opacity: 0.5 }}>
+            $
+          </span>
+        )}
+        <span>{formatNum(value)}</span>
+      </div>
     </div>
   );
 }
@@ -86,28 +100,39 @@ export default function InvoiceTotals({
   return (
     <div className="border-2 border-black border-t-0">
       {/* Total */}
-      <TotalRow label="مجموع" value={total} textColor={textColor} />
+      <TotalRow
+        label="مجموع"
+        value={total}
+        textColor={textColor}
+        showDollar={false}
+      />
 
       {/* Previous Debt */}
       <TotalRow
-        label="بدهی قبلی"
+        label="بدهی قبل"
         value={previousDebt}
         isNegative={previousDebt > 0}
         textColor={textColor}
+        showDollar={false}
       />
 
       {/* Grand Total */}
-      <TotalRow label="مجموع کل" value={grandTotal} isBold showBorder={paid > 0} textColor={textColor} />
+      <TotalRow
+        label="مجموع کل"
+        value={grandTotal}
+        isBold
+        textColor={textColor}
+        showDollar={false}
+      />
 
       {/* Paid */}
-      {paid > 0 && (
-        <TotalRow
-          label="پرداخت"
-          value={paid}
-          isNegative={false}
-          textColor={textColor}
-        />
-      )}
+      <TotalRow
+        label="پرداخت"
+        value={paid}
+        isNegative={false}
+        textColor={textColor}
+        showDollar={false}
+      />
 
       {/* Remaining */}
       <TotalRow
@@ -118,6 +143,7 @@ export default function InvoiceTotals({
         showBorder={false}
         isNegative={remaining > 0}
         textColor={textColor}
+        showDollar={false}
       />
     </div>
   );

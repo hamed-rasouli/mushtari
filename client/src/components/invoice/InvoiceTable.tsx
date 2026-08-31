@@ -19,11 +19,10 @@ const formatNum = (n: number): string => {
   });
 };
 
-const COL_HEADERS = ["شماره", "تشریحات", "تعداد", "کیلو", "فی", "مبلغ"] as const;
+const COL_HEADERS = ["شماره", "تفصیلات", "تعداد", "کیلو", "قی", "مبلغ"] as const;
 
 /** Column widths: row# (40px), desc (1fr), count (50px), kilo (50px), price (55px), amount (60px) */
-const COL_CLASSES =
-  "grid-cols-[40px_1fr_50px_50px_55px_60px]";
+const COL_CLASSES = "grid-cols-[40px_1fr_50px_50px_55px_60px]";
 
 export default function InvoiceTable({
   items,
@@ -61,7 +60,7 @@ export default function InvoiceTable({
           <div
             key={header}
             className={`py-[6px] text-[11px] font-bold border-l border-black last:border-l-0 ${
-              header === "تشریحات" ? "text-start pr-3" : ""
+              header === "تفصیلات" ? "text-start pr-3" : ""
             }`}
             style={{ color: textColor }}
           >
@@ -82,38 +81,56 @@ export default function InvoiceTable({
             style={{ height: "32px" }}
           >
             {/* Row number */}
-            <div className="flex items-center justify-center border-l border-black text-[11px] font-mono" style={{ color: textColor }}>
+            <div
+              className="flex items-center justify-center border-l border-black text-[11px] font-mono"
+              style={{ color: textColor }}
+            >
               {idx + 1}
             </div>
 
             {/* Description */}
-            <div className="flex items-center border-l border-black text-[11px] text-start px-2 leading-tight overflow-hidden" style={{ color: textColor }}>
+            <div
+              className="flex items-center border-l border-black text-[11px] text-start px-2 leading-tight overflow-hidden"
+              style={{ color: textColor }}
+            >
               {row.description || "\u00A0"}
             </div>
 
             {/* Count (تعداد) */}
-            <div className="flex items-center justify-center border-l border-black text-[11px]" style={{ color: textColor }}>
+            <div
+              className="flex items-center justify-center border-l border-black text-[11px]"
+              style={{ color: textColor }}
+            >
               {row.count > 0 && !row.isPlaceholder
                 ? row.count.toLocaleString("fa-IR")
                 : "\u00A0"}
             </div>
 
             {/* Kilo (کیلو) */}
-            <div className="flex items-center justify-center border-l border-black text-[11px]" style={{ color: textColor }}>
+            <div
+              className="flex items-center justify-center border-l border-black text-[11px]"
+              style={{ color: textColor }}
+            >
               {row.kilo > 0 && !row.isPlaceholder
                 ? row.kilo.toLocaleString("fa-IR")
                 : "\u00A0"}
             </div>
 
-            {/* Price (فی) — unit price */}
-            <div className="flex items-center justify-end border-l border-black text-[11px] px-1.5" style={{ color: textColor }}>
+            {/* Price (قی) — unit price */}
+            <div
+              className="flex items-center justify-end border-l border-black text-[11px] px-1.5"
+              style={{ color: textColor }}
+            >
               {row.price > 0 && !row.isPlaceholder
                 ? formatNum(row.price)
                 : "\u00A0"}
             </div>
 
             {/* Amount (مبلغ) — line total */}
-            <div className="flex items-center justify-end text-[11px] font-semibold px-1.5" style={{ color: textColor }}>
+            <div
+              className="flex items-center justify-end text-[11px] font-semibold px-1.5"
+              style={{ color: textColor }}
+            >
               {row.amount > 0 && !row.isPlaceholder
                 ? formatNum(row.amount)
                 : "\u00A0"}

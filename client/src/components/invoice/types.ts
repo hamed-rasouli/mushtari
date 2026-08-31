@@ -42,10 +42,14 @@ export interface InvoiceData {
   previousDebt: number;
   /** Amount paid in this transaction */
   paid: number;
+  /** Total amount of line items (displayed in the header info row) */
+  amount?: number;
   /** Line items */
   items: InvoiceItem[];
   /** Company / shop address printed in footer */
   address: string;
+  /** Note number (شماره نوت) printed in footer */
+  noteNumber?: string;
   /** Optional company logo (base64 data URL) displayed in the header */
   logo?: string;
   /** Logo placement: "top" (above title), "center" (between title & entries), "bottom" (below entries) */

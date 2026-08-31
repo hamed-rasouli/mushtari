@@ -109,6 +109,7 @@ export default function Invoice({ data }: InvoiceProps) {
                 customer={data.customer}
                 date={data.date}
                 invoiceNumber={data.invoiceNumber}
+                amount={data.amount ?? total}
                 logo={data.logo}
                 logoPosition={data.logoPosition}
                 logoAlign={data.logoAlign}
@@ -119,7 +120,7 @@ export default function Invoice({ data }: InvoiceProps) {
               {/* ---- MAIN TABLE ---- */}
               {page.items.length > 0 && (
                 <div className="flex-1 flex flex-col" style={{ minHeight: 0 }}>
-                  <InvoiceTable items={page.items} totalRows={page.items.length} headerColor={data.headerColor} textColor={data.textColor} />
+                  <InvoiceTable items={page.items} totalRows={Math.max(page.items.length, 16)} headerColor={data.headerColor} textColor={data.textColor} />
                 </div>
               )}
 
@@ -139,7 +140,7 @@ export default function Invoice({ data }: InvoiceProps) {
 
               {/* ---- FOOTER with page number (shown on every page) ---- */}
               <div className="px-4 pb-4">
-                <InvoiceFooter address={data.address} pageNumber={pageIdx + 1} totalPages={pageCount} textColor={data.textColor} />
+                <InvoiceFooter address={data.address} noteNumber={data.noteNumber} pageNumber={pageIdx + 1} totalPages={pageCount} textColor={data.textColor} />
               </div>
             </div>
           </div>
