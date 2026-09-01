@@ -6,7 +6,7 @@ export async function apiRequest(requestFuc) {
     return {
       success: false,
       status: error.response?.status,
-      error: error.response?.data?.detail || error.message,
+      error: error.response?.data?.message || error.response?.data?.detail || error.message,
     };
   }
 }

@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { invoiceSettingsApi, apiRequest } from "../services/api/index";
 
 const STORAGE_KEY = "invoice_settings";
 
@@ -27,26 +28,20 @@ const defaultSettings = {
   headerColor: "#cddfb8",
   backgroundColor: "#ffffff",
   textColor: "#1f2937",
+  /** Prefix prepended to auto-generated invoice numbers (e.g. "INV-") */
+  factorPrefix: "",
+  /** Next invoice number to use (auto-incremented after each invoice) */
+  factorCounter: 1,
+  /** Pre-defined list of goods/products for invoice item suggestions */
+  goodsList: [],
 };
 
 /**
  * Migrate settings from older formats to the current structure.
- *
- * Version 2 (current):
- *  - companyName + companySubtitle are separate fields
- *  - headerEntries only contains labeled entries (phones, address, etc.)
- *
- * Version 1:
- *  - headerEntries could include unlabeled entries at the start (company name, subtitle)
- *
- * Legacy (pre-headerEntries):
- *  - Fixed fields: company, companySubtitle, phonesLeft, phonesRight
  */
 function migrateOldSettings(parsed) {
-  // ── Version 1 → 2: Extract unlabeled entries into companyName/companySubtitle ──
   if (parsed.headerEntries) {
     const entries = parsed.headerEntries;
-    // Check if the first entry is unlabeled AND companyName is not already set
     const first = entries[0];
     if (first && !first.label?.trim() && !parsed.companyName) {
       const unlabeled = entries.filter((e) => !e.label?.trim());
@@ -61,9 +56,7 @@ function migrateOldSettings(parsed) {
     return parsed;
   }
 
-  // ── Legacy format: fixed fields → headerEntries ──
   const entries = [];
-  // Legacy had company + companySubtitle as separate fields
   let companyName = parsed.company || "";
   let companySubtitle = parsed.companySubtitle || "";
 
@@ -87,44 +80,64 @@ function migrateOldSettings(parsed) {
   };
 }
 
-function loadSettings() {
+function loadLocalSettings() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
       const migrated = migrateOldSettings(parsed);
-      // Merge with defaults to handle any missing fields
       return { ...defaultSettings, ...migrated };
     }
   } catch (err) {
-    console.warn("Failed to load invoice settings:", err);
+    console.warn("Failed to load invoice settings from localStorage:", err);
   }
   return { ...defaultSettings };
 }
 
-function saveSettings(settings) {
+function saveLocalSettings(settings) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    // Don't persist the logo (too large for localStorage in some cases)
+    const { logo, ...rest } = settings;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...rest, logo }));
   } catch (err) {
-    console.warn("Failed to save invoice settings:", err);
+    console.warn("Failed to save invoice settings to localStorage:", err);
   }
 }
 
 export default function useInvoiceSettings() {
-  const [settings, setSettings] = useState(loadSettings);
+  const [settings, setSettings] = useState(loadLocalSettings);
+  const loadedRef = useRef(false);
+
+  // On mount, fetch settings from the DB and merge with local state
+  useEffect(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+
+    (async () => {
+      const result = await apiRequest(() => invoiceSettingsApi.get());
+      if (result.success && result.data) {
+        const dbSettings = { ...defaultSettings, ...result.data };
+        setSettings(dbSettings);
+        saveLocalSettings(dbSettings);
+      }
+    })();
+  }, []);
 
   const updateSettings = useCallback((newSettings) => {
     setSettings((prev) => {
       const merged = { ...prev, ...newSettings };
-      saveSettings(merged);
+      saveLocalSettings(merged);
+      // Persist to DB in the background (fire-and-forget)
+      apiRequest(() => invoiceSettingsApi.update(merged)).catch(() => {});
       return merged;
     });
   }, []);
 
   const resetSettings = useCallback(() => {
     const defaults = { ...defaultSettings };
-    saveSettings(defaults);
+    saveLocalSettings(defaults);
     setSettings(defaults);
+    apiRequest(() => invoiceSettingsApi.update(defaults)).catch(() => {});
   }, []);
 
   return { settings, updateSettings, resetSettings };

@@ -114,6 +114,24 @@ export default function Settings() {
     setInvoiceForm((prev) => ({ ...prev, logo: "" }));
   };
 
+  /** Goods list helpers */
+  const [newGood, setNewGood] = useState("");
+  const handleAddGood = () => {
+    const trimmed = newGood.trim();
+    if (!trimmed) return;
+    setInvoiceForm((prev) => ({
+      ...prev,
+      goodsList: [...(prev.goodsList || []), trimmed],
+    }));
+    setNewGood("");
+  };
+  const handleRemoveGood = (index) => {
+    setInvoiceForm((prev) => ({
+      ...prev,
+      goodsList: (prev.goodsList || []).filter((_, i) => i !== index),
+    }));
+  };
+
   const handleSave = () => {
     console.log("Settings saved:", formData);
     updateInvoiceSettings(invoiceForm);
@@ -823,6 +841,94 @@ export default function Settings() {
                 <p className="text-xs text-gray-400 mt-1">
                   تغییر رنگ‌ها بلافاصله در پیش‌نمایش بالا اعمال می‌شود
                 </p>
+              </div>
+
+              {/* ── Factor ID Settings ── */}
+              <div className="border-t border-gray-200 pt-5 space-y-4">
+                <h4 className="text-sm font-medium text-gray-900">
+                  شماره فاکتور خودکار
+                </h4>
+                <p className="text-xs text-gray-500">
+                  پیشوند و شماره شروع برای شماره‌گذاری خودکار فاکتورها. پس از هر فاکتور، شماره به صورت خودکار افزایش می‌یابد.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      پیشوند (اختیاری)
+                    </label>
+                    <input
+                      type="text"
+                      value={invoiceForm.factorPrefix || ""}
+                      onChange={(e) => handleInvoiceInputChange("factorPrefix", e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="مثلاً INV-"
+                      dir="ltr"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      شماره فعلی
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={invoiceForm.factorCounter ?? 1}
+                      onChange={(e) => handleInvoiceInputChange("factorCounter", parseInt(e.target.value) || 1)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      dir="ltr"
+                    />
+                    <p className="text-xs text-gray-400 mt-1">
+                      فاکتور بعدی: {invoiceForm.factorPrefix || ""}{(invoiceForm.factorCounter ?? 1)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── Goods List ── */}
+              <div className="border-t border-gray-200 pt-5 space-y-4">
+                <h4 className="text-sm font-medium text-gray-900">
+                  لیست اجناس
+                </h4>
+                <p className="text-xs text-gray-500">
+                  اجناس خود را اضافه کنید. هنگام ایجاد فاکتور، با تایپ نام کالا پیشنهادات نمایش داده می‌شود.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newGood}
+                    onChange={(e) => setNewGood(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddGood(); } }}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="نام کالا را وارد کنید..."
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddGood}
+                    className="flex items-center gap-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition text-sm"
+                  >
+                    <Plus className="w-4 h-4" />
+                    افزودن
+                  </button>
+                </div>
+                {(invoiceForm.goodsList || []).length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {invoiceForm.goodsList.map((good, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
+                      >
+                        {good}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveGood(idx)}
+                          className="text-gray-400 hover:text-red-500 transition cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -21,6 +21,7 @@ import {
   CheckCircle,
   X,
   CreditCard,
+  Loader2,
 } from "lucide-react";
 import PopupScreen from "../components/PopupScreen";
 import PopupMessage from "../components/PopupMessage";
@@ -98,7 +99,9 @@ export default function Customers() {
     description: "",
   });
   const [invoiceSuccess, setInvoiceSuccess] = useState(false);
-  const { settings: invoiceSettings } = useInvoiceSettings();
+  const [focusedItemIdx, setFocusedItemIdx] = useState(null);
+  const [loadingAction, setLoadingAction] = useState(null); // tracks which operation is in progress
+  const { settings: invoiceSettings, updateSettings: updateInvoiceSettings } = useInvoiceSettings();
 
   useEffect(() => {
     if (viewingCustomer) {
@@ -117,17 +120,20 @@ export default function Customers() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const payload = toCustomerPayload(formData);
-
-    const result = editingId
-      ? await apiRequest(() => customersApi.update(editingId, payload))
-      : await apiRequest(() => customersApi.create(payload));
-
-    if (result.success) {
-      await refetchCustomers();
-      setFormData({ fullName: "", contact: "", account: 0 });
-      setEditingId(null);
-      setIsAddingOrEditing(false);
+    setLoadingAction("customer");
+    try {
+      const payload = toCustomerPayload(formData);
+      const result = editingId
+        ? await apiRequest(() => customersApi.update(editingId, payload))
+        : await apiRequest(() => customersApi.create(payload));
+      if (result.success) {
+        await refetchCustomers();
+        setFormData({ fullName: "", contact: "", account: 0 });
+        setEditingId(null);
+        setIsAddingOrEditing(false);
+      }
+    } finally {
+      setLoadingAction(null);
     }
   };
 
@@ -136,11 +142,16 @@ export default function Customers() {
   };
 
   const confirmDelete = async () => {
-    const result = await apiRequest(() => customersApi.delete(deleteId));
-    if (result.success) {
-      await refetchCustomers();
+    setLoadingAction("deleteCustomer");
+    try {
+      const result = await apiRequest(() => customersApi.delete(deleteId));
+      if (result.success) {
+        await refetchCustomers();
+      }
+      setDeleteId(null);
+    } finally {
+      setLoadingAction(null);
     }
-    setDeleteId(null);
   };
 
   const handleEdit = (id) => {
@@ -169,9 +180,12 @@ export default function Customers() {
 
   const handleInvoice = (customer) => {
     setInvoiceCustomer(customer);
+    const prefix = invoiceSettings.factorPrefix || "";
+    const counter = invoiceSettings.factorCounter ?? 1;
+    const autoNumber = `${prefix}${counter}`;
     setInvoiceData({
       items: [{ description: "", count: 1, kilo: "", unit: "کیلو", unitPrice: "" }],
-      invoiceNumber: "",
+      invoiceNumber: autoNumber,
       dueDate: todayShamsi(),
       paidAmount: "",
       discount: "",
@@ -242,59 +256,61 @@ export default function Customers() {
 
   const handleInvoiceSubmit = async (e) => {
     e.preventDefault();
+    setLoadingAction("invoice");
+    try {
+      const items = invoiceData.items
+        .filter((item) => item.description.trim())
+        .map((item) => {
+          const kilo = parseFloat(String(item.kilo).replace(/,/g, "")) || 0;
+          const count = parseInt(item.count) || 0;
+          const unitPrice = parseFloat(String(item.unitPrice).replace(/,/g, "")) || 0;
+          return {
+            description: item.description.trim(),
+            kilo,
+            count,
+            unit: item.unit || "کیلو",
+            unitPrice,
+          };
+        });
 
-    const items = invoiceData.items
-      .filter((item) => item.description.trim())
-      .map((item) => {
-        const kilo = parseFloat(String(item.kilo).replace(/,/g, "")) || 0;
-        const count = parseInt(item.count) || 0;
-        const unitPrice = parseFloat(String(item.unitPrice).replace(/,/g, "")) || 0;
-        return {
-          description: item.description.trim(),
-          kilo,
-          count,
-          // For server backward compatibility: effective quantity
-          quantity: kilo > 0 ? kilo : count,
-          unit: item.unit || "کیلو",
-          unitPrice,
-        };
-      });
+      if (items.length === 0) return;
 
-    if (items.length === 0) return;
+      const discount =
+        parseFloat(String(invoiceData.discount).replace(/,/g, "")) || 0;
+      const paidAmount =
+        parseFloat(String(invoiceData.paidAmount).replace(/,/g, "")) || 0;
 
-    const discount =
-      parseFloat(String(invoiceData.discount).replace(/,/g, "")) || 0;
-    const paidAmount =
-      parseFloat(String(invoiceData.paidAmount).replace(/,/g, "")) || 0;
+      const payload = {
+        customer: invoiceCustomer._id,
+        items,
+        discount,
+        paidAmount,
+        invoiceNumber: invoiceData.invoiceNumber.trim() || undefined,
+        dueDate: invoiceData.dueDate
+          ? shamsiToGregorian(invoiceData.dueDate)
+          : new Date().toISOString().split("T")[0],
+        description: invoiceData.description,
+      };
 
-    const payload = {
-      customer: invoiceCustomer._id,
-      items,
-      discount,
-      paidAmount,
-      invoiceNumber: invoiceData.invoiceNumber.trim() || undefined,
-      dueDate: invoiceData.dueDate
-        ? shamsiToGregorian(invoiceData.dueDate)
-        : new Date().toISOString().split("T")[0],
-      description: invoiceData.description,
-    };
+      const result = await apiRequest(() => invoicesApi.create(payload));
 
-    const result = await apiRequest(() => invoicesApi.create(payload));
-
-    if (result.success) {
-      setInvoiceSuccess(true);
-      // Update with server-confirmed invoice number
-      if (result.data?.invoiceNumber) {
-        setInvoiceData(prev => ({ ...prev, invoiceNumber: result.data.invoiceNumber }));
+      if (result.success) {
+        setInvoiceSuccess(true);
+        if (result.data?.invoiceNumber) {
+          setInvoiceData(prev => ({ ...prev, invoiceNumber: result.data.invoiceNumber }));
+        }
+        updateInvoiceSettings({ factorCounter: (invoiceSettings.factorCounter ?? 1) + 1 });
+        if (paidAmount > 0) {
+          await refetchCustomers();
+        }
+        setTimeout(() => {
+          setIsInvoiceOpen(false);
+          setInvoiceCustomer(null);
+          setInvoiceSuccess(false);
+        }, 1200);
       }
-      if (paidAmount > 0) {
-        await refetchCustomers();
-      }
-      setTimeout(() => {
-        setIsInvoiceOpen(false);
-        setInvoiceCustomer(null);
-        setInvoiceSuccess(false);
-      }, 1200);
+    } finally {
+      setLoadingAction(null);
     }
   };
 
@@ -304,40 +320,45 @@ export default function Customers() {
 
   const handleTransactionSubmit = async (e) => {
     e.preventDefault();
-    const amount = parseFloat(transactionData.amount.replace(/,/g, ""));
-    if (isNaN(amount) || amount <= 0) return;
+    setLoadingAction("transaction");
+    try {
+      const amount = parseFloat(transactionData.amount.replace(/,/g, ""));
+      if (isNaN(amount) || amount <= 0) return;
 
-    const payload = {
-      amount,
-      type: transactionData.type,
-      description: transactionData.description,
-      date: transactionData.date
-        ? shamsiToGregorian(transactionData.date)
-        : new Date().toISOString().split("T")[0],
-    };
+      const payload = {
+        amount,
+        type: transactionData.type,
+        description: transactionData.description,
+        date: transactionData.date
+          ? shamsiToGregorian(transactionData.date)
+          : new Date().toISOString().split("T")[0],
+      };
 
-    const result = editingTransactionId
-      ? await apiRequest(() =>
-          transactionsApi.update(editingTransactionId, payload),
-        )
-      : await apiRequest(() =>
-          transactionsApi.create({
-            ...payload,
-            customerId: transactionCustomer._id,
-          }),
-        );
+      const result = editingTransactionId
+        ? await apiRequest(() =>
+            transactionsApi.update(editingTransactionId, payload),
+          )
+        : await apiRequest(() =>
+            transactionsApi.create({
+              ...payload,
+              customerId: transactionCustomer._id,
+            }),
+          );
 
-    if (result.success) {
-      await Promise.all([refetchCustomers(), refetchTransactions()]);
-      setEditingTransactionId(null);
-      setIsTransactionOpen(false);
-      setTransactionCustomer(null);
-      setTransactionData({
-        amount: "",
-        description: "",
-        type: "credit",
-        date: todayShamsi(),
-      });
+      if (result.success) {
+        await Promise.all([refetchCustomers(), refetchTransactions()]);
+        setEditingTransactionId(null);
+        setIsTransactionOpen(false);
+        setTransactionCustomer(null);
+        setTransactionData({
+          amount: "",
+          description: "",
+          type: "credit",
+          date: todayShamsi(),
+        });
+      }
+    } finally {
+      setLoadingAction(null);
     }
   };
 
@@ -366,13 +387,18 @@ export default function Customers() {
   };
 
   const confirmDeleteTransaction = async () => {
-    const result = await apiRequest(() =>
-      transactionsApi.delete(deleteTransactionId),
-    );
-    if (result.success) {
-      await Promise.all([refetchCustomers(), refetchTransactions()]);
+    setLoadingAction("deleteTransaction");
+    try {
+      const result = await apiRequest(() =>
+        transactionsApi.delete(deleteTransactionId),
+      );
+      if (result.success) {
+        await Promise.all([refetchCustomers(), refetchTransactions()]);
+      }
+      setDeleteTransactionId(null);
+    } finally {
+      setLoadingAction(null);
     }
-    setDeleteTransactionId(null);
   };
 
   const getCustomerTransactions = (customerId) => {
@@ -796,6 +822,7 @@ export default function Customers() {
         primaryAction={confirmDelete}
         secondaryLabel="لغو"
         secondaryAction={() => setDeleteId(null)}
+        isLoading={loadingAction === "deleteCustomer"}
       />
 
       <PopupMessage
@@ -808,6 +835,7 @@ export default function Customers() {
         primaryAction={confirmDeleteTransaction}
         secondaryLabel="لغو"
         secondaryAction={() => setDeleteTransactionId(null)}
+        isLoading={loadingAction === "deleteTransaction"}
       />
 
       {isAdding && (
@@ -888,9 +916,12 @@ export default function Customers() {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition cursor-pointer"
+                  disabled={loadingAction === "customer"}
+                  className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  {editingId ? (
+                  {loadingAction === "customer" ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : editingId ? (
                     <Edit className="w-4 h-4" />
                   ) : (
                     <Plus className="w-4 h-4" />
@@ -1205,14 +1236,21 @@ export default function Customers() {
 
               <button
                 type="submit"
-                className={`w-full py-3 rounded-lg font-semibold text-white transition cursor-pointer ${
+                disabled={loadingAction === "transaction"}
+                className={`w-full py-3 rounded-lg font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
                   transactionData.type === "credit"
                     ? "bg-green-500 hover:bg-green-600"
                     : "bg-red-500 hover:bg-red-600"
                 }`}
               >
-                {transactionData.type === "credit" ? "رسیدگی" : "بردگی"}{" "}
-                {formatNumber(transactionData.amount) || "0.00"}
+                {loadingAction === "transaction" ? (
+                  <Loader2 className="w-5 h-5 animate-spin mx-auto" />
+                ) : (
+                  <>
+                    {transactionData.type === "credit" ? "رسیدگی" : "بردگی"}{" "}
+                    {formatNumber(transactionData.amount) || "0.00"}
+                  </>
+                )}
               </button>
             </form>
           </div>
@@ -1324,13 +1362,37 @@ export default function Customers() {
                               className="grid grid-cols-[28px_1fr_55px_55px_90px_80px_32px] gap-1 items-center px-2 py-1.5 rounded-lg hover:bg-gray-50 transition"
                             >
                               <span className="text-xs text-gray-400 text-center font-mono">{index + 1}</span>
-                              <input
-                                type="text"
-                                className="w-full px-2 py-1.5 text-sm bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
-                                placeholder="شرح قلم..."
-                                value={item.description}
-                                onChange={(e) => handleInvoiceItemChange(index, "description", e.target.value)}
-                              />
+                              <div className="relative">
+                                <input
+                                  type="text"
+                                  className="w-full px-2 py-1.5 text-sm bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                  placeholder="شرح قلم..."
+                                  value={item.description}
+                                  onChange={(e) => handleInvoiceItemChange(index, "description", e.target.value)}
+                                  onFocus={() => setFocusedItemIdx(index)}
+                                  onBlur={() => setTimeout(() => setFocusedItemIdx(null), 150)}
+                                />
+                                {focusedItemIdx === index && item.description.trim() && (invoiceSettings.goodsList || []).length > 0 && (
+                                  <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                                    {(invoiceSettings.goodsList || [])
+                                      .filter((g) => g.toLowerCase().includes(item.description.toLowerCase()))
+                                      .map((good, gIdx) => (
+                                        <button
+                                          key={gIdx}
+                                          type="button"
+                                          className="w-full text-right px-3 py-2 text-sm hover:bg-indigo-50 transition cursor-pointer"
+                                          onMouseDown={(e) => {
+                                            e.preventDefault();
+                                            handleInvoiceItemChange(index, "description", good);
+                                            setFocusedItemIdx(null);
+                                          }}
+                                        >
+                                          {good}
+                                        </button>
+                                      ))}
+                                  </div>
+                                )}
+                              </div>
                               <input
                                 type="number"
                                 min="0"
@@ -1528,14 +1590,18 @@ export default function Customers() {
                       {/* Submit Button */}
                       <button
                         type="submit"
-                        disabled={(() => {
+                        disabled={loadingAction === "invoice" || (() => {
                           const discount = parseFloat(String(invoiceData.discount).replace(/,/g, "")) || 0;
                           return computeInvoiceTotal(invoiceData.items, discount) <= 0;
                         })()}
                         className="w-full py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                       >
-                        <FileText className="w-4 h-4" />
-                        ثبت فاکتور
+                        {loadingAction === "invoice" ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <FileText className="w-4 h-4" />
+                        )}
+                        {loadingAction === "invoice" ? "در حال ثبت..." : "ثبت فاکتور"}
                       </button>
                     </div>
                   </div>

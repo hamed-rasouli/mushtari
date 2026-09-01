@@ -41,6 +41,7 @@ export default function PopupMessage({
   secondaryAction,
   secondaryLabel = "لغو",
   showClose = true,
+  isLoading = false,
 }) {
   if (!isOpen) return null;
 
@@ -80,9 +81,10 @@ export default function PopupMessage({
           )}
           <button
             onClick={primaryAction || onClose}
-            className={`px-4 py-2 rounded-lg text-white transition cursor-pointer ${color.button} max-md:w-full max-md:py-2.5`}
+            disabled={isLoading}
+            className={`px-4 py-2 rounded-lg text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${color.button} max-md:w-full max-md:py-2.5`}
           >
-            {primaryLabel}
+            {isLoading ? "در حال حذف..." : primaryLabel}
           </button>
         </div>
       </div>

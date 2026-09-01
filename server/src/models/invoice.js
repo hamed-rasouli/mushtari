@@ -61,11 +61,6 @@ const invoiceSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
-    status: {
-      type: String,
-      enum: ["Paid", "Pending", "Overdue", "Cancelled"],
-      default: "Pending",
-    },
     date: {
       type: Date,
       default: Date.now,
@@ -82,12 +77,11 @@ const invoiceSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-invoiceSchema.pre("save", async function (next) {
+invoiceSchema.pre("save", async function () {
   if (!this.invoiceNumber) {
     const count = await mongoose.model("Invoice").countDocuments();
     this.invoiceNumber = `INV-${String(count + 1).padStart(3, "0")}`;
   }
-  next();
 });
 
 export default mongoose.model("Invoice", invoiceSchema);

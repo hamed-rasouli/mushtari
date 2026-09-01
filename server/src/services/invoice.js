@@ -45,22 +45,29 @@ export const createInvoice = async (data) => {
     }
   }
 
-  return invoice.populate("customer", "fullName contact");
+  return invoice.populate("customer", "fullName contact accountBalance");
 };
 
 export const getAll = async (userId) => {
+  // First try scoped query: find invoices for customers created by this user
   const customerIds = await Customer.find({ createdBy: userId }).distinct("_id");
-  return Invoice.find({ customer: { $in: customerIds } })
+  let invoices = await Invoice.find({ customer: { $in: customerIds } })
     .sort({ createdAt: -1 })
-    .populate("customer", "fullName contact")
-    .populate("order", "orderNumber");
+    .populate("customer", "fullName contact accountBalance");
+
+  // If no scoped results, fall back to returning all invoices
+  // (handles customers created before createdBy field existed)
+  if (invoices.length === 0) {
+    invoices = await Invoice.find()
+      .sort({ createdAt: -1 })
+      .populate("customer", "fullName contact accountBalance");
+  }
+
+  return invoices;
 };
 
 export const getById = async (id) => {
-  const invoice = await Invoice.findById(id).populate([
-    "customer",
-    "order",
-  ]);
+  const invoice = await Invoice.findById(id).populate("customer", "fullName contact accountBalance");
   if (!invoice) {
     const error = new Error("Invoice not found");
     error.status = 404;
@@ -73,7 +80,7 @@ export const updateInvoice = async (id, data) => {
   const invoice = await Invoice.findByIdAndUpdate(id, data, {
     new: true,
     runValidators: true,
-  }).populate(["customer", "order"]);
+  }).populate("customer", "fullName contact accountBalance");
   if (!invoice) {
     const error = new Error("Invoice not found");
     error.status = 404;
