@@ -37,6 +37,7 @@ import {
   shamsiToDate,
 } from "../utils/shamsiDate";
 import { Invoice } from "../components/invoice";
+import { Receipt } from "../components/receipt";
 
 const getInitials = (name = "") =>
   name
@@ -59,6 +60,32 @@ const formatNumber = (num) => {
     maximumFractionDigits: 2,
   });
 };
+
+function ReceiptPrintEffect({ onComplete }) {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const originalTitle = document.title;
+      const favicon = document.querySelector('link[rel="icon"]');
+      const originalFaviconHref = favicon?.getAttribute('href');
+      if (favicon) favicon.setAttribute('href', 'data:,');
+      document.title = '';
+      window.print();
+      // Clean up after print dialog closes
+      const cleanup = () => {
+        document.title = originalTitle;
+        if (favicon && originalFaviconHref) favicon.setAttribute('href', originalFaviconHref);
+        onComplete();
+      };
+      // Use beforeunload as fallback, or fallback timer
+      window.addEventListener('afterprint', cleanup, { once: true });
+      // Fallback if afterprint doesn't fire (some browsers)
+      const fallback = setTimeout(cleanup, 3000);
+      window.addEventListener('beforeunload', () => clearTimeout(fallback), { once: true });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [onComplete]);
+  return null;
+}
 
 export default function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -101,6 +128,8 @@ export default function Customers() {
   const [invoiceSuccess, setInvoiceSuccess] = useState(false);
   const [focusedItemIdx, setFocusedItemIdx] = useState(null);
   const [loadingAction, setLoadingAction] = useState(null); // tracks which operation is in progress
+  const [receiptData, setReceiptData] = useState(null);
+  const [transactionSuccess, setTransactionSuccess] = useState(null);
   const { settings: invoiceSettings, updateSettings: updateInvoiceSettings } = useInvoiceSettings();
 
   useEffect(() => {
@@ -113,6 +142,24 @@ export default function Customers() {
       }
     }
   }, [customersData, viewingCustomer?._id]);
+
+  const handlePrintReceipt = (transaction) => {
+    setReceiptData({
+      companyName: invoiceSettings.companyName,
+      companySubtitle: invoiceSettings.companySubtitle,
+      headerEntries: invoiceSettings.headerEntries,
+      receiptNumber: transaction._id?.slice(-6)?.toUpperCase() || "------",
+      date: toShamsi(transaction.date) || todayShamsi(),
+      customer: transactionCustomer?.fullName || "نامشخص",
+      amount: transaction.amount || 0,
+      description: transaction.description || "",
+      address: invoiceSettings.address,
+      logo: invoiceSettings.logo,
+      logoAlign: invoiceSettings.logoAlign,
+      headerColor: invoiceSettings.headerColor,
+      textColor: invoiceSettings.textColor,
+    });
+  };
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -174,6 +221,7 @@ export default function Customers() {
       type: "credit",
       date: todayShamsi(),
     });
+    setTransactionSuccess(null);
     setIsTransactionOpen(true);
     setOpenMenuId(null);
   };
@@ -347,15 +395,21 @@ export default function Customers() {
 
       if (result.success) {
         await Promise.all([refetchCustomers(), refetchTransactions()]);
+        const createdTx = result.data;
         setEditingTransactionId(null);
-        setIsTransactionOpen(false);
-        setTransactionCustomer(null);
-        setTransactionData({
-          amount: "",
-          description: "",
-          type: "credit",
-          date: todayShamsi(),
-        });
+        // Keep modal open briefly to show print receipt button
+        if (createdTx && !editingTransactionId) {
+          setTransactionSuccess(createdTx);
+        } else {
+          setIsTransactionOpen(false);
+          setTransactionCustomer(null);
+          setTransactionData({
+            amount: "",
+            description: "",
+            type: "credit",
+            date: todayShamsi(),
+          });
+        }
       }
     } finally {
       setLoadingAction(null);
@@ -379,6 +433,7 @@ export default function Customers() {
     setTransactionCustomer(
       customersData.find((c) => c._id === transaction.customer),
     );
+    setTransactionSuccess(null);
     setIsTransactionOpen(true);
   };
 
@@ -1252,6 +1307,35 @@ export default function Customers() {
                   </>
                 )}
               </button>
+
+              {/* Success message with print receipt button */}
+              {transactionSuccess && (
+                <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg text-center space-y-2">
+                  <p className="text-sm text-green-700 font-medium">✓ تراکنش با موفقیت ثبت شد</p>
+                  {transactionSuccess.type === 'credit' && (
+                    <button
+                      type="button"
+                      onClick={() => handlePrintReceipt(transactionSuccess)}
+                      className="flex items-center justify-center gap-2 w-full py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
+                    >
+                      <Printer className="w-4 h-4" />
+                      چاپ رسید
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTransactionSuccess(null);
+                      setIsTransactionOpen(false);
+                      setTransactionCustomer(null);
+                      setTransactionData({ amount: "", description: "", type: "credit", date: todayShamsi() });
+                    }}
+                    className="w-full py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition text-sm"
+                  >
+                    بستن
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </PopupScreen>
@@ -1613,14 +1697,27 @@ export default function Customers() {
       )}
     </div>
 
-      {/* Invoice print template — rendered at document.body via portal
-          so it's a direct child of <body> and can flow naturally for
-          multi-page printing without interference from popup positioning. */}
+      {/* Invoice print template — rendered at document.body via portal */}
       {isInvoiceOpen && invoicePrintData && createPortal(
         <div className="print-invoice-wrapper" style={{ display: 'none' }}>
           <Invoice data={invoicePrintData} />
         </div>,
         document.body
+      )}
+
+      {/* Receipt print — direct print, portal to body */}
+      {receiptData && createPortal(
+        <>
+          <div className="print-invoice-wrapper">
+            <div className="receipt-grid">
+              <Receipt {...receiptData} />
+            </div>
+          </div>
+        </>,
+        document.body
+      )}
+      {receiptData && (
+        <ReceiptPrintEffect onComplete={() => setReceiptData(null)} />
       )}
     </>
   );
