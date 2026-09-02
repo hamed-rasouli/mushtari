@@ -1028,7 +1028,7 @@ export default function Customers() {
               <div className="bg-green-50 rounded-lg p-3 border border-green-100">
                 <div className="flex items-center gap-1.5 mb-1">
                   <ArrowDownLeft className="w-4 h-4 text-green-600" />
-                  <span className="text-xs text-gray-600">دریافت شده</span>
+                  <span className="text-xs text-gray-600">رسیدگی شده</span>
                 </div>
                 <p className="text-lg font-bold text-green-600">
                   {formatNumber(
@@ -1039,7 +1039,7 @@ export default function Customers() {
               <div className="bg-red-50 rounded-lg p-3 border border-red-100">
                 <div className="flex items-center gap-1.5 mb-1">
                   <ArrowUpRight className="w-4 h-4 text-red-600" />
-                  <span className="text-xs text-gray-600">پرداخت شده</span>
+                  <span className="text-xs text-gray-600">بردگی شده</span>
                 </div>
                 <p className="text-lg font-bold text-red-600">
                   {formatNumber(
@@ -1099,7 +1099,7 @@ export default function Customers() {
                           : "text-gray-500 hover:text-gray-700"
                       }`}
                     >
-                      دریافت شده
+                      رسیدگی شده
                     </button>
                     <button
                       onClick={() => setTransactionFilter("debit")}
@@ -1109,7 +1109,7 @@ export default function Customers() {
                           : "text-gray-500 hover:text-gray-700"
                       }`}
                     >
-                      پرداخت شده
+                      بردگی شده
                     </button>
                   </div>
                 </div>
@@ -1167,7 +1167,7 @@ export default function Customers() {
                                 ) : (
                                   <ArrowUpRight className="w-3 h-3" />
                                 )}
-                                {t.type === "credit" ? "دریافت" : "پرداخت"}
+                                {t.type === "credit" ? "رسیدگی" : "بردگی"}
                               </span>
                             </td>
                             <td
