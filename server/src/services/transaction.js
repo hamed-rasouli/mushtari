@@ -8,7 +8,7 @@ const reverseFromBalance = (balance, amount, type) =>
   type === "credit" ? balance - amount : balance + amount;
 
 export const createTransaction = async (data, userId) => {
-  const { customerId, amount, type, description, date } = data;
+  const { customerId, amount, type, description, paidBy, equivalent, date } = data;
 
   if (!customerId) throw new Error("Customer is required");
   if (!amount || amount <= 0) throw new Error("Valid amount is required");
@@ -23,6 +23,8 @@ export const createTransaction = async (data, userId) => {
     amount,
     type,
     description,
+    paidBy,
+    equivalent: equivalent || 0,
     date: date || new Date(),
   });
 
@@ -68,6 +70,8 @@ export const updateTransaction = async (id, data, userId) => {
   transaction.amount = newAmount;
   transaction.type = newType;
   transaction.description = data.description ?? transaction.description;
+  transaction.paidBy = data.paidBy ?? transaction.paidBy;
+  transaction.equivalent = data.equivalent ?? transaction.equivalent;
   transaction.date = data.date ?? transaction.date;
   await transaction.save();
 

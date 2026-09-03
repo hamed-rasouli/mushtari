@@ -34,6 +34,10 @@ const defaultSettings = {
   factorCounter: 1,
   /** Pre-defined list of goods/products for invoice item suggestions */
   goodsList: [],
+  /** Prefix prepended to auto-generated receipt numbers (e.g. "RCP-") */
+  receiptPrefix: "",
+  /** Next receipt number to use (auto-incremented after each receipt) */
+  receiptCounter: 1,
 };
 
 /**

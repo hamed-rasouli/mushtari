@@ -17,7 +17,7 @@ const formatNum = (n: number): string => {
   });
 };
 
-/** Convert number to Persian text (simplified for common amounts) */
+/** Convert number to Persian text */
 const numberToWords = (num: number): string => {
   if (num === 0) return "صفر";
   const ones = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه"];
@@ -65,6 +65,10 @@ export interface ReceiptProps {
   customer: string;
   amount: number;
   description: string;
+  paidBy?: string;
+  equivalent?: number;
+  accountBalance?: number;
+  remainingBalance?: number;
   address: string;
   logo?: string;
   logoAlign?: string;
@@ -81,6 +85,10 @@ export default function Receipt({
   customer,
   amount,
   description,
+  paidBy,
+  equivalent,
+  accountBalance,
+  remainingBalance,
   address,
   logo,
   logoAlign = "center",
@@ -94,12 +102,24 @@ export default function Receipt({
 
   const amountWords = numberToWords(amount);
 
+  // Dot fill spacer that expands to fill remaining line space
+  const dotFill = (key?: string) => (
+    <span
+      key={key}
+      style={{
+        flex: 1,
+        borderBottom: `1px dotted ${textColor}60`,
+        margin: "0 2mm",
+        minWidth: "8mm",
+      }}
+    />
+  );
+
   return (
     <div
       className="receipt-card"
       style={{
         width: "100%",
-        height: "69mm",
         fontFamily: "'Vazirmatn', 'Noto Nastaliq Urdu', 'Tahoma', sans-serif",
         color: textColor,
         direction: "rtl",
@@ -109,64 +129,65 @@ export default function Receipt({
         borderRadius: "4px",
         display: "flex",
         flexDirection: "column",
-        overflow: "hidden",
         breakInside: "avoid",
       }}
     >
-      {/* Top row: receipt number + date */}
+      {/* Company name row: date | company name | receipt number */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: "2mm",
-          fontSize: "9px",
+          marginBottom: "1mm",
         }}
       >
-        <span>
-          شماره: <strong>{toPersianDigits(receiptNumber)}</strong>
-        </span>
-        <span>
+        {/* Date — left visually */}
+        <div style={{ fontSize: "9px", textAlign: "right" }}>
           تاریخ: <strong>{date}</strong>
-        </span>
-      </div>
+        </div>
 
-      {/* Company name */}
-      <div style={{ textAlign: "center", marginBottom: "1mm" }}>
-        {logo && (
+        {/* Company name — center */}
+        <div style={{ flex: 1, textAlign: "center" }}>
+          {logo && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: logoAlign === "left" ? "flex-end" : logoAlign === "right" ? "flex-start" : "center",
+                marginBottom: "1mm",
+              }}
+            >
+              <img
+                src={logo}
+                alt="لوگو"
+                style={{ maxHeight: "28px", maxWidth: "60px", objectFit: "contain" }}
+              />
+            </div>
+          )}
           <div
             style={{
-              display: "flex",
-              justifyContent: logoAlign === "left" ? "flex-end" : logoAlign === "right" ? "flex-start" : "center",
-              marginBottom: "1mm",
+              fontSize: "15px",
+              fontWeight: "bold",
+              color: headerColor,
+              lineHeight: "1.3",
             }}
           >
-            <img
-              src={logo}
-              alt="لوگو"
-              style={{ maxHeight: "28px", maxWidth: "60px", objectFit: "contain" }}
-            />
+            {companyName}
           </div>
-        )}
-        <div
-          style={{
-            fontSize: "15px",
-            fontWeight: "bold",
-            color: headerColor,
-            lineHeight: "1.3",
-          }}
-        >
-          {companyName}
+          {companySubtitle && (
+            <div style={{ fontSize: "9px", opacity: 0.7, marginTop: "1mm" }}>
+              {companySubtitle}
+            </div>
+          )}
         </div>
-        {companySubtitle && (
-          <div style={{ fontSize: "9px", opacity: 0.7, marginTop: "1mm" }}>
-            {companySubtitle}
-          </div>
-        )}
+
+        {/* Receipt number — right visually */}
+        <div style={{ fontSize: "9px", textAlign: "left" }}>
+          شماره: <strong>{toPersianDigits(receiptNumber)}</strong>
+        </div>
       </div>
 
       {/* رسید پرداختی badge */}
-      <div style={{ textAlign: "center", margin: "2mm 0" }}>
+      <div style={{ textAlign: "center", margin: "3mm 0" }}>
         <span
           style={{
             display: "inline-block",
@@ -182,82 +203,54 @@ export default function Receipt({
         </span>
       </div>
 
-      {/* Receipt fields */}
+      {/* Receipt fields — paragraph style with auto-filling dots */}
       <div
         style={{
           flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          gap: "3mm",
-          marginTop: "2mm",
           fontSize: "10px",
+          lineHeight: "2.4",
         }}
       >
-        {/* مبلغ به حروف */}
-        <div
-          style={{
-            borderBottom: `1px dashed ${textColor}40`,
-            paddingBottom: "2mm",
-          }}
-        >
-          <span style={{ opacity: 0.6 }}>مبلغ به حروف: </span>
-          <strong style={{ fontSize: "10px" }}>{amountWords} افغانی</strong>
+        {/* Line 1: customer ... amount number ... amount words */}
+        <div style={{ display: "flex", alignItems: "baseline" }}>
+          <span>از محترم: {customer}</span>
+          {dotFill("d1")}
+          <span>مبلغ به عدد: {formatNum(amount)} افغانی</span>
+          {dotFill("d2")}
+          <span>مبلغ به حروف: {amountWords} افغانی</span>
         </div>
 
-        {/* مبلغ */}
-        <div
-          style={{
-            borderBottom: `1px dashed ${textColor}40`,
-            paddingBottom: "2mm",
-          }}
-        >
-          <span style={{ opacity: 0.6 }}>مبلغ: </span>
-          <strong>{formatNum(amount)} افغانی</strong>
+        {/* Line 2: via ... received */}
+        <div style={{ display: "flex", alignItems: "baseline" }}>
+          <span>توسط: {paidBy || "خودش"}</span>
+          {dotFill("d3")}
+          <span>دریافت شد صححت است</span>
         </div>
 
-        {/* از صادر کننده */}
-        <div
-          style={{
-            borderBottom: `1px dashed ${textColor}40`,
-            paddingBottom: "2mm",
-          }}
-        >
-          <span style={{ opacity: 0.6 }}>از صادر کننده: </span>
-          <strong>{customer}</strong>
-        </div>
-
-        {/* بابت */}
-        <div
-          style={{
-            borderBottom: `1px dashed ${textColor}40`,
-            paddingBottom: "2mm",
-          }}
-        >
-          <span style={{ opacity: 0.6 }}>بابت: </span>
-          <strong>{description || "پرداخت نقدی"}</strong>
-        </div>
-
-        {/* امضا */}
-        <div style={{ paddingBottom: "1mm" }}>
-          <span style={{ opacity: 0.6 }}>امضا: </span>
-        </div>
-      </div>
-
-      {/* Footer: address & phones */}
-      <div
-        style={{
-          borderTop: `1px solid ${textColor}30`,
-          paddingTop: "2mm",
-          marginTop: "auto",
-          fontSize: "8px",
-          textAlign: "center",
-          lineHeight: "1.5",
-        }}
-      >
-        <div style={{ marginBottom: "1mm" }}>آدرس: {address}</div>
-        {allPhones && (
-          <div>تلفن: {allPhones}</div>
+        {/* Line 3: equivalent + remaining balance */}
+        {(equivalent != null && equivalent > 0 || remainingBalance != null) && (
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "flex-start" }}>
+            {equivalent != null && equivalent > 0 && <span>معادل: {formatNum(equivalent)}</span>}
+            {equivalent != null && equivalent > 0 && remainingBalance != null && (
+              <span style={{ width: "50%", borderBottom: `1px dotted ${textColor}60`, margin: "0 2mm" }} />
+            )}
+            {remainingBalance != null && <span>مانده: {formatNum(remainingBalance)} افغانی</span>}
+          </div>
         )}
+
+        {/* Line: address */}
+        <div style={{ textAlign: "right" }}>
+          <span>آدرس: {address}</span>
+        </div>
+
+        {/* Line: contacts + note + stamp centered on note */}
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+          <span>تماسها: {allPhones}</span>
+          <span style={{ position: "relative", display: "inline-block", fontSize: "10px" }}>
+            <span style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", fontSize: "11px", fontWeight: "bold", whiteSpace: "nowrap" }}>مهر امضا</span>
+            نوت: بدون مهر و امضای اعتباری ندارد
+          </span>
+        </div>
       </div>
     </div>
   );

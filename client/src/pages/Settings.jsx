@@ -884,6 +884,47 @@ export default function Settings() {
                 </div>
               </div>
 
+              {/* ── Receipt ID Settings ── */}
+              <div className="border-t border-gray-200 pt-5 space-y-4">
+                <h4 className="text-sm font-medium text-gray-900">
+                  شماره رسید خودکار
+                </h4>
+                <p className="text-xs text-gray-500">
+                  پیشوند و شماره شروع برای شماره‌گذاری خودکار رسیدها. پس از هر رسید، شماره به صورت خودکار افزایش می‌یابد.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      پیشوند (اختیاری)
+                    </label>
+                    <input
+                      type="text"
+                      value={invoiceForm.receiptPrefix || ""}
+                      onChange={(e) => handleInvoiceInputChange("receiptPrefix", e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="مثلاً RCP-"
+                      dir="ltr"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      شماره فعلی
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={invoiceForm.receiptCounter ?? 1}
+                      onChange={(e) => handleInvoiceInputChange("receiptCounter", parseInt(e.target.value) || 1)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      dir="ltr"
+                    />
+                    <p className="text-xs text-gray-400 mt-1">
+                      رسید بعدی: {invoiceForm.receiptPrefix || ""}{(invoiceForm.receiptCounter ?? 1)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* ── Goods List ── */}
               <div className="border-t border-gray-200 pt-5 space-y-4">
                 <h4 className="text-sm font-medium text-gray-900">

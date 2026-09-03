@@ -29,6 +29,8 @@ const invoiceSettingsSchema = new mongoose.Schema(
     textColor: { type: String, default: "#1f2937" },
     factorPrefix: { type: String, default: "" },
     factorCounter: { type: Number, default: 1 },
+    receiptPrefix: { type: String, default: "" },
+    receiptCounter: { type: Number, default: 1 },
     goodsList: { type: [String], default: [] },
   },
   { timestamps: true },

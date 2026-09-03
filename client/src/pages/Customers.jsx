@@ -107,6 +107,8 @@ export default function Customers() {
   const [transactionData, setTransactionData] = useState({
     amount: "",
     description: "",
+    paidBy: "",
+    equivalent: "",
     type: "credit",
     date: todayShamsi(),
   });
@@ -144,15 +146,27 @@ export default function Customers() {
   }, [customersData, viewingCustomer?._id]);
 
   const handlePrintReceipt = (transaction) => {
+    const receiptNumber = `${invoiceSettings.receiptPrefix || ""}${invoiceSettings.receiptCounter ?? 1}`;
+    // Auto-increment receipt counter for next receipt
+    updateInvoiceSettings({ receiptCounter: (invoiceSettings.receiptCounter ?? 1) + 1 });
     setReceiptData({
       companyName: invoiceSettings.companyName,
       companySubtitle: invoiceSettings.companySubtitle,
       headerEntries: invoiceSettings.headerEntries,
-      receiptNumber: transaction._id?.slice(-6)?.toUpperCase() || "------",
+      receiptNumber,
       date: toShamsi(transaction.date) || todayShamsi(),
       customer: transactionCustomer?.fullName || "نامشخص",
       amount: transaction.amount || 0,
       description: transaction.description || "",
+      paidBy: transaction.paidBy || "",
+      equivalent: transaction.equivalent || 0,
+      accountBalance: (() => {
+        const current = transactionCustomer?.accountBalance || 0;
+        const amt = transaction.amount || 0;
+        // Revert to pre-transaction balance
+        return transaction.type === "credit" ? current - amt : current + amt;
+      })(),
+      remainingBalance: transactionCustomer?.accountBalance || 0,
       address: invoiceSettings.address,
       logo: invoiceSettings.logo,
       logoAlign: invoiceSettings.logoAlign,
@@ -218,6 +232,8 @@ export default function Customers() {
     setTransactionData({
       amount: "",
       description: "",
+      paidBy: "",
+      equivalent: "",
       type: "credit",
       date: todayShamsi(),
     });
@@ -377,6 +393,8 @@ export default function Customers() {
         amount,
         type: transactionData.type,
         description: transactionData.description,
+        paidBy: transactionData.paidBy,
+        equivalent: transactionData.equivalent ? parseFloat(transactionData.equivalent.replace(/,/g, "")) : 0,
         date: transactionData.date
           ? shamsiToGregorian(transactionData.date)
           : new Date().toISOString().split("T")[0],
@@ -406,6 +424,8 @@ export default function Customers() {
           setTransactionData({
             amount: "",
             description: "",
+            paidBy: "",
+            equivalent: "",
             type: "credit",
             date: todayShamsi(),
           });
@@ -427,6 +447,8 @@ export default function Customers() {
     setTransactionData({
       amount: transaction.amount.toLocaleString(),
       description: transaction.description,
+      paidBy: transaction.paidBy || "",
+      equivalent: transaction.equivalent ? String(transaction.equivalent) : "",
       type: transaction.type,
       date: toShamsi(transaction.date),
     });
@@ -1225,11 +1247,11 @@ export default function Customers() {
               {transactionCustomer?.fullName}
             </p>
 
-            <form className="space-y-3 mt-4" onSubmit={handleTransactionSubmit}>
+            <form className="space-y-2.5 mt-4" onSubmit={handleTransactionSubmit}>
               <input
                 type="text"
                 inputMode="decimal"
-                className="w-full px-4 py-3 text-2xl font-semibold text-center bg-gray-50 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                className="w-full px-3 py-2 text-xl font-semibold text-center bg-gray-50 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
                 placeholder="0.00"
                 name="amount"
                 value={transactionData.amount}
@@ -1250,7 +1272,7 @@ export default function Customers() {
                   onClick={() =>
                     setTransactionData({ ...transactionData, type: "credit" })
                   }
-                  className={`flex-1 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
                     transactionData.type === "credit"
                       ? "bg-green-500 text-white"
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
@@ -1263,7 +1285,7 @@ export default function Customers() {
                   onClick={() =>
                     setTransactionData({ ...transactionData, type: "debit" })
                   }
-                  className={`flex-1 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
                     transactionData.type === "debit"
                       ? "bg-red-500 text-white"
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
@@ -1273,16 +1295,63 @@ export default function Customers() {
                 </button>
               </div>
 
-              <ShamsiDatePicker
-                value={transactionData.date}
-                onChange={(date) =>
-                  setTransactionData({ ...transactionData, date })
-                }
-              />
+              {/* Remaining balance after transaction */}
+              {transactionCustomer && (
+                <div className="flex items-center justify-between px-3 py-1.5 bg-gray-100 rounded-lg text-xs">
+                  <span className="text-gray-500">مانده بعد از تراکنش:</span>
+                  <span className={`font-semibold ${
+                    (() => {
+                      const current = transactionCustomer.accountBalance || 0;
+                      const amt = parseFloat(transactionData.amount.replace(/,/g, "")) || 0;
+                      const remaining = transactionData.type === "credit"
+                        ? current + amt
+                        : current - amt;
+                      return remaining >= 0 ? "text-green-600" : "text-red-600";
+                    })()
+                  }`}>
+                    {(() => {
+                      const current = transactionCustomer.accountBalance || 0;
+                      const amt = parseFloat(transactionData.amount.replace(/,/g, "")) || 0;
+                      const remaining = transactionData.type === "credit"
+                        ? current + amt
+                        : current - amt;
+                      return formatNumber(remaining);
+                    })()} افغانی
+                  </span>
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <ShamsiDatePicker
+                    value={transactionData.date}
+                    onChange={(date) =>
+                      setTransactionData({ ...transactionData, date })
+                    }
+                  />
+                </div>
+                <input
+                  type="text"
+                  className="w-28 px-2.5 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-xs"
+                  placeholder="چه کسی پول داده؟"
+                  name="paidBy"
+                  value={transactionData.paidBy}
+                  onChange={handleTransactionInputChange}
+                />
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="w-24 px-2.5 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-xs"
+                  placeholder="معادل"
+                  name="equivalent"
+                  value={transactionData.equivalent}
+                  onChange={handleTransactionInputChange}
+                />
+              </div>
 
               <input
                 type="text"
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm"
+                className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-xs"
                 placeholder="توضیحات (اختیاری)"
                 name="description"
                 value={transactionData.description}
@@ -1292,7 +1361,7 @@ export default function Customers() {
               <button
                 type="submit"
                 disabled={loadingAction === "transaction"}
-                className={`w-full py-3 rounded-lg font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                className={`w-full py-2 rounded-lg font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
                   transactionData.type === "credit"
                     ? "bg-green-500 hover:bg-green-600"
                     : "bg-red-500 hover:bg-red-600"
@@ -1328,7 +1397,7 @@ export default function Customers() {
                       setTransactionSuccess(null);
                       setIsTransactionOpen(false);
                       setTransactionCustomer(null);
-                      setTransactionData({ amount: "", description: "", type: "credit", date: todayShamsi() });
+                      setTransactionData({ amount: "", description: "", paidBy: "", equivalent: "", type: "credit", date: todayShamsi() });
                     }}
                     className="w-full py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition text-sm"
                   >

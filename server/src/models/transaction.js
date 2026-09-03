@@ -21,6 +21,14 @@ const transactionSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    paidBy: {
+      type: String,
+      trim: true,
+    },
+    equivalent: {
+      type: Number,
+      default: 0,
+    },
     date: {
       type: Date,
       default: Date.now,
