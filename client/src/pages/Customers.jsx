@@ -161,12 +161,15 @@ export default function Customers() {
       paidBy: transaction.paidBy || "",
       equivalent: transaction.equivalent || "",
       accountBalance: (() => {
-        const current = transactionCustomer?.accountBalance || 0;
+        const updatedCustomer = customersData.find((c) => c._id === transactionCustomer?._id);
+        const current = updatedCustomer?.accountBalance ?? (transactionCustomer?.accountBalance || 0);
         const amt = transaction.amount || 0;
-        // Revert to pre-transaction balance
-        return transaction.type === "credit" ? current + amt : current - amt;
+        return transaction.type === "credit" ? current - amt : current + amt;
       })(),
-      remainingBalance: transactionCustomer?.accountBalance || 0,
+      remainingBalance: (() => {
+        const updatedCustomer = customersData.find((c) => c._id === transactionCustomer?._id);
+        return updatedCustomer?.accountBalance ?? (transactionCustomer?.accountBalance || 0);
+      })(),
       address: invoiceSettings.address,
       logo: invoiceSettings.logo,
       logoAlign: invoiceSettings.logoAlign,
@@ -368,7 +371,8 @@ export default function Customers() {
           await refetchCustomers();
           const receiptNumber = `${invoiceSettings.receiptPrefix || ""}${invoiceSettings.receiptCounter ?? 1}`;
           updateInvoiceSettings({ receiptCounter: (invoiceSettings.receiptCounter ?? 1) + 1 });
-          const previousBalance = invoiceCustomer?.accountBalance || 0;
+          const updatedInvoiceCustomer = customersData.find((c) => c._id === invoiceCustomer?._id);
+          const previousBalance = updatedInvoiceCustomer?.accountBalance ?? (invoiceCustomer?.accountBalance || 0);
           const invoiceTotal = computeInvoiceTotal(invoiceData.items, parseFloat(String(invoiceData.discount).replace(/,/g, "")) || 0);
           const remaining = invoiceTotal - paidAmount;
           const newBalance = previousBalance + (remaining > 0 ? remaining : 0);
