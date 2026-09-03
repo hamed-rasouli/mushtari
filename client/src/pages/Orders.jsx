@@ -144,7 +144,7 @@ export default function Orders() {
                       {(order.items || 1).toLocaleString("fa-IR")}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {(order.total || 0).toLocaleString("fa-IR")} افغانی
+                      {(order.total || 0).toLocaleString("fa-IR")} دالر
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <div className="flex items-center gap-2">

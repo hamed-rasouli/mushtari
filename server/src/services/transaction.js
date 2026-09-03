@@ -2,10 +2,10 @@ import Customer from "../models/customer.js";
 import Transaction from "../models/transaction.js";
 
 const applyToBalance = (balance, amount, type) =>
-  type === "credit" ? balance + amount : balance - amount;
+  type === "credit" ? balance - amount : balance + amount;
 
 const reverseFromBalance = (balance, amount, type) =>
-  type === "credit" ? balance - amount : balance + amount;
+  type === "credit" ? balance + amount : balance - amount;
 
 export const createTransaction = async (data, userId) => {
   const { customerId, amount, type, description, paidBy, equivalent, date } = data;
@@ -24,7 +24,7 @@ export const createTransaction = async (data, userId) => {
     type,
     description,
     paidBy,
-    equivalent: equivalent || 0,
+    equivalent: equivalent || "",
     date: date || new Date(),
   });
 

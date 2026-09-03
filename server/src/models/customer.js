@@ -11,6 +11,11 @@ const customerSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    account: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     accountBalance: {
       type: Number,
       default: 0,

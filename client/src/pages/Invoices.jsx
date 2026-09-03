@@ -184,7 +184,7 @@ export default function Invoices() {
         <div className="bg-white rounded-xl shadow-sm px-4 py-3 border border-gray-100 flex items-center gap-4 shrink-0">
           <span className="text-gray-500 text-sm">کل: <span className="font-bold text-gray-900">{invoices.length}</span></span>
           <span className="text-gray-300">|</span>
-          <span className="text-gray-500 text-sm">مجموع: <span className="font-bold text-gray-900">{totalAmount.toLocaleString("fa-IR")} افغانی</span></span>
+          <span className="text-gray-500 text-sm">مجموع: <span className="font-bold text-gray-900">{totalAmount.toLocaleString("fa-IR")} دالر</span></span>
         </div>
       </div>
 
@@ -258,7 +258,7 @@ export default function Invoices() {
                           </button>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {formatNumber(subtotal - discount)} افغانی
+                          {formatNumber(subtotal - discount)} دالر
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {toShamsi(inv.date)}

@@ -27,20 +27,50 @@ export const createInvoice = async (data) => {
     amount: totalAmount,
   });
 
-  // If customer paid an amount, create a debit transaction and update balance
-  if (paidAmount && paidAmount > 0) {
-    const customerDoc = await Customer.findById(customer);
-    if (customerDoc) {
-      const transaction = await Transaction.create({
+  const customerDoc = await Customer.findById(customer);
+  if (customerDoc) {
+    const transactions = [];
+
+    // Paid amount → credit (رسیدگی) — record only, doesn't change balance
+    if (paidAmount && paidAmount > 0) {
+      const tx = await Transaction.create({
         customer,
         amount: paidAmount,
-        type: "debit",
+        type: "credit",
         description: `پرداخت فاکتور ${invoice.invoiceNumber}`,
         date: new Date(),
       });
+      transactions.push(tx._id);
+    }
 
-      customerDoc.accountBalance -= paidAmount;
-      customerDoc.transactionHistory.push(transaction._id);
+    // Remaining amount → debit (بردگی) — this is what the customer still owes
+    const remaining = totalAmount - (paidAmount || 0);
+    if (remaining > 0) {
+      const tx = await Transaction.create({
+        customer,
+        amount: remaining,
+        type: "debit",
+        description: `مانده فاکتور ${invoice.invoiceNumber}`,
+        date: new Date(),
+      });
+      customerDoc.accountBalance += remaining;
+      transactions.push(tx._id);
+    } else if (remaining < 0) {
+      // Overpayment — customer paid more than the factor total
+      const overpaid = Math.abs(remaining);
+      const tx = await Transaction.create({
+        customer,
+        amount: overpaid,
+        type: "credit",
+        description: `پرداخت مازاد فاکتور ${invoice.invoiceNumber}`,
+        date: new Date(),
+      });
+      customerDoc.accountBalance -= overpaid;
+      transactions.push(tx._id);
+    }
+
+    if (transactions.length > 0) {
+      customerDoc.transactionHistory.push(...transactions);
       await customerDoc.save();
     }
   }

@@ -50,7 +50,7 @@ const getInitials = (name = "") =>
 const toCustomerPayload = (formData) => ({
   fullName: formData.fullName,
   contact: formData.contact,
-  accountBalance: parseFloat(formData.account) || 0,
+  accountBalance: parseFloat(formData.accountBalance) || 0,
 });
 
 const formatNumber = (num) => {
@@ -99,7 +99,7 @@ export default function Customers() {
   const [formData, setFormData] = useState({
     fullName: "",
     contact: "",
-    account: 0,
+    accountBalance: 0,
   });
   const [openMenuId, setOpenMenuId] = useState(null);
   const [isTransactionOpen, setIsTransactionOpen] = useState(false);
@@ -159,12 +159,12 @@ export default function Customers() {
       amount: transaction.amount || 0,
       description: transaction.description || "",
       paidBy: transaction.paidBy || "",
-      equivalent: transaction.equivalent || 0,
+      equivalent: transaction.equivalent || "",
       accountBalance: (() => {
         const current = transactionCustomer?.accountBalance || 0;
         const amt = transaction.amount || 0;
         // Revert to pre-transaction balance
-        return transaction.type === "credit" ? current - amt : current + amt;
+        return transaction.type === "credit" ? current + amt : current - amt;
       })(),
       remainingBalance: transactionCustomer?.accountBalance || 0,
       address: invoiceSettings.address,
@@ -189,7 +189,7 @@ export default function Customers() {
         : await apiRequest(() => customersApi.create(payload));
       if (result.success) {
         await refetchCustomers();
-        setFormData({ fullName: "", contact: "", account: 0 });
+        setFormData({ fullName: "", contact: "", accountBalance: 0 });
         setEditingId(null);
         setIsAddingOrEditing(false);
       }
@@ -221,7 +221,7 @@ export default function Customers() {
     setFormData({
       fullName: customerData.fullName,
       contact: customerData.contact,
-      account: customerData.accountBalance ?? 0,
+      accountBalance: customerData.accountBalance ?? 0,
     });
     setEditingId(id);
     setIsAddingOrEditing(true);
@@ -366,6 +366,31 @@ export default function Customers() {
         updateInvoiceSettings({ factorCounter: (invoiceSettings.factorCounter ?? 1) + 1 });
         if (paidAmount > 0) {
           await refetchCustomers();
+          const receiptNumber = `${invoiceSettings.receiptPrefix || ""}${invoiceSettings.receiptCounter ?? 1}`;
+          updateInvoiceSettings({ receiptCounter: (invoiceSettings.receiptCounter ?? 1) + 1 });
+          const previousBalance = invoiceCustomer?.accountBalance || 0;
+          const invoiceTotal = computeInvoiceTotal(invoiceData.items, parseFloat(String(invoiceData.discount).replace(/,/g, "")) || 0);
+          const remaining = invoiceTotal - paidAmount;
+          const newBalance = previousBalance + (remaining > 0 ? remaining : 0);
+          setReceiptData({
+            companyName: invoiceSettings.companyName,
+            companySubtitle: invoiceSettings.companySubtitle,
+            headerEntries: invoiceSettings.headerEntries,
+            receiptNumber,
+            date: todayShamsi(),
+            customer: invoiceCustomer?.fullName || "نامشخص",
+            amount: paidAmount,
+            description: `پرداخت فاکتور ${invoiceData.invoiceNumber}`,
+            paidBy: "",
+            equivalent: "",
+            accountBalance: previousBalance,
+            remainingBalance: newBalance,
+            address: invoiceSettings.address,
+            logo: invoiceSettings.logo,
+            logoAlign: invoiceSettings.logoAlign,
+            headerColor: invoiceSettings.headerColor,
+            textColor: invoiceSettings.textColor,
+          });
         }
         setTimeout(() => {
           setIsInvoiceOpen(false);
@@ -394,7 +419,7 @@ export default function Customers() {
         type: transactionData.type,
         description: transactionData.description,
         paidBy: transactionData.paidBy,
-        equivalent: transactionData.equivalent ? parseFloat(transactionData.equivalent.replace(/,/g, "")) : 0,
+        equivalent: transactionData.equivalent || "",
         date: transactionData.date
           ? shamsiToGregorian(transactionData.date)
           : new Date().toISOString().split("T")[0],
@@ -447,8 +472,7 @@ export default function Customers() {
     setTransactionData({
       amount: transaction.amount.toLocaleString(),
       description: transaction.description,
-      paidBy: transaction.paidBy || "",
-      equivalent: transaction.equivalent ? String(transaction.equivalent) : "",
+      paidBy: transaction.paidBy || "",        equivalent: transaction.equivalent || "",
       type: transaction.type,
       date: toShamsi(transaction.date),
     });
@@ -604,7 +628,7 @@ export default function Customers() {
             onClick={() => {
               setIsAddingOrEditing(!isAdding);
               setEditingId(null);
-              setFormData({ fullName: "", contact: "", account: 0 });
+              setFormData({ fullName: "", contact: "", accountBalance: 0 });
             }}
             className="flex items-center gap-2 bg-indigo-600 text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg hover:bg-indigo-700 transition shrink-0 xl:hidden cursor-pointer"
           >
@@ -657,7 +681,7 @@ export default function Customers() {
               onClick={() => {
                 setIsAddingOrEditing(!isAdding);
                 setEditingId(null);
-                setFormData({ fullName: "", contact: "", account: 0 });
+                setFormData({ fullName: "", contact: "", accountBalance: 0 });
               }}
               className="hidden xl:flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition shrink-0 cursor-pointer"
             >
@@ -705,7 +729,7 @@ export default function Customers() {
                       {customer.contact}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-gray-900 mt-2">
+                  <p className={`text-sm font-semibold mt-2 ${Number(customer.accountBalance) < 0 ? "text-red-600" : "text-gray-900"}`}>
                     {formatNumber(customer.accountBalance)}
                   </p>
                 </div>
@@ -815,7 +839,7 @@ export default function Customers() {
                       </span>
                     </div>
                   </td>
-                  <td className="px-4 xl:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  <td className={`px-4 xl:px-6 py-4 whitespace-nowrap text-sm font-medium ${Number(customer.accountBalance) < 0 ? "text-red-600" : "text-gray-900"}`}>
                     {formatNumber(customer.accountBalance)}
                   </td>
                   <td className="px-4 xl:px-6 py-4 whitespace-nowrap relative">
@@ -974,10 +998,9 @@ export default function Customers() {
                     type="number"
                     className="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
                     placeholder="0.00"
-                    name="account"
-                    value={formData.account}
+                    name="accountBalance"
+                    value={formData.accountBalance}
                     onChange={handleInputChange}
-                    min="0"
                     step="0.01"
                   />
                 </div>
@@ -1199,7 +1222,7 @@ export default function Customers() {
                                   : "text-red-600"
                               }`}
                             >
-                              {t.type === "credit" ? "+" : "-"}
+                              {t.type === "credit" ? "-" : "+"}
                               {formatNumber(t.amount)}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-600 max-w-[200px] truncate">
@@ -1304,8 +1327,8 @@ export default function Customers() {
                       const current = transactionCustomer.accountBalance || 0;
                       const amt = parseFloat(transactionData.amount.replace(/,/g, "")) || 0;
                       const remaining = transactionData.type === "credit"
-                        ? current + amt
-                        : current - amt;
+                        ? current - amt
+                        : current + amt;
                       return remaining >= 0 ? "text-green-600" : "text-red-600";
                     })()
                   }`}>
@@ -1313,10 +1336,10 @@ export default function Customers() {
                       const current = transactionCustomer.accountBalance || 0;
                       const amt = parseFloat(transactionData.amount.replace(/,/g, "")) || 0;
                       const remaining = transactionData.type === "credit"
-                        ? current + amt
-                        : current - amt;
+                        ? current - amt
+                        : current + amt;
                       return formatNumber(remaining);
-                    })()} افغانی
+                    })()} دالر
                   </span>
                 </div>
               )}
@@ -1340,9 +1363,8 @@ export default function Customers() {
                 />
                 <input
                   type="text"
-                  inputMode="decimal"
-                  className="w-24 px-2.5 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-xs"
-                  placeholder="معادل"
+                  className="w-28 px-2.5 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-xs"
+                  placeholder="مثلاً 30000 افغانی"
                   name="equivalent"
                   value={transactionData.equivalent}
                   onChange={handleTransactionInputChange}

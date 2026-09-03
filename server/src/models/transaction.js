@@ -26,8 +26,9 @@ const transactionSchema = new mongoose.Schema(
       trim: true,
     },
     equivalent: {
-      type: Number,
-      default: 0,
+      type: String,
+      default: "",
+      trim: true,
     },
     date: {
       type: Date,

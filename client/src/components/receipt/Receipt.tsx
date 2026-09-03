@@ -66,7 +66,7 @@ export interface ReceiptProps {
   amount: number;
   description: string;
   paidBy?: string;
-  equivalent?: number;
+  equivalent?: string;
   accountBalance?: number;
   remainingBalance?: number;
   address: string;
@@ -142,7 +142,7 @@ export default function Receipt({
         }}
       >
         {/* Date — left visually */}
-        <div style={{ fontSize: "9px", textAlign: "right" }}>
+        <div style={{ fontSize: "11px", textAlign: "right" }}>
           تاریخ: <strong>{date}</strong>
         </div>
 
@@ -165,23 +165,23 @@ export default function Receipt({
           )}
           <div
             style={{
-              fontSize: "15px",
+              fontSize: "17px",
               fontWeight: "bold",
-              color: headerColor,
+              color: "#60a5fa",
               lineHeight: "1.3",
             }}
           >
             {companyName}
           </div>
           {companySubtitle && (
-            <div style={{ fontSize: "9px", opacity: 0.7, marginTop: "1mm" }}>
+            <div style={{ fontSize: "11px", opacity: 0.7, marginTop: "1mm" }}>
               {companySubtitle}
             </div>
           )}
         </div>
 
         {/* Receipt number — right visually */}
-        <div style={{ fontSize: "9px", textAlign: "left" }}>
+        <div style={{ fontSize: "11px", textAlign: "left" }}>
           شماره: <strong>{toPersianDigits(receiptNumber)}</strong>
         </div>
       </div>
@@ -191,11 +191,11 @@ export default function Receipt({
         <span
           style={{
             display: "inline-block",
-            backgroundColor: headerColor,
+            backgroundColor: "#60a5fa",
             color: "white",
             padding: "1.5px 12px",
             borderRadius: "3px",
-            fontSize: "11px",
+            fontSize: "13px",
             fontWeight: "bold",
           }}
         >
@@ -207,36 +207,39 @@ export default function Receipt({
       <div
         style={{
           flex: 1,
-          fontSize: "10px",
+          fontSize: "12px",
           lineHeight: "2.4",
         }}
       >
-        {/* Line 1: customer ... amount number ... amount words */}
-        <div style={{ display: "flex", alignItems: "baseline" }}>
+        {/* Bordered section: lines 1-3 */}
+        <div style={{ border: "0.5px solid #60a5fa", borderRadius: "4px", padding: "2mm" }}>
+          {/* Line 1: customer ... amount number ... amount words */}
+          <div style={{ display: "flex", alignItems: "baseline" }}>
           <span>از محترم: {customer}</span>
           {dotFill("d1")}
-          <span>مبلغ به عدد: {formatNum(amount)} افغانی</span>
+          <span>مبلغ به عدد: {formatNum(amount)} دالر</span>
           {dotFill("d2")}
-          <span>مبلغ به حروف: {amountWords} افغانی</span>
+          <span>مبلغ به حروف: {amountWords} دالر</span>
         </div>
 
-        {/* Line 2: via ... received */}
-        <div style={{ display: "flex", alignItems: "baseline" }}>
-          <span>توسط: {paidBy || "خودش"}</span>
-          {dotFill("d3")}
-          <span>دریافت شد صححت است</span>
-        </div>
-
-        {/* Line 3: equivalent + remaining balance */}
-        {(equivalent != null && equivalent > 0 || remainingBalance != null) && (
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "flex-start" }}>
-            {equivalent != null && equivalent > 0 && <span>معادل: {formatNum(equivalent)}</span>}
-            {equivalent != null && equivalent > 0 && remainingBalance != null && (
-              <span style={{ width: "50%", borderBottom: `1px dotted ${textColor}60`, margin: "0 2mm" }} />
-            )}
-            {remainingBalance != null && <span>مانده: {formatNum(remainingBalance)} افغانی</span>}
+          {/* Line 2: via ... received */}
+          <div style={{ display: "flex", alignItems: "baseline" }}>
+            <span>توسط: {paidBy || "خودش"}</span>
+            {dotFill("d3")}
+            <span>دریافت شد صححت است</span>
           </div>
-        )}
+
+          {/* Line 3: equivalent + remaining balance */}
+          {(equivalent || remainingBalance != null) && (
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "flex-start" }}>
+              {equivalent && <span>معادل: {equivalent}</span>}
+              {equivalent && remainingBalance != null && (
+                <span style={{ width: "50%", borderBottom: `1px dotted ${textColor}60`, margin: "0 2mm" }} />
+              )}
+              {remainingBalance != null && <span>مانده: {formatNum(remainingBalance)} دالر</span>}
+            </div>
+          )}
+        </div>
 
         {/* Line: address */}
         <div style={{ textAlign: "right" }}>
@@ -246,8 +249,8 @@ export default function Receipt({
         {/* Line: contacts + note + stamp centered on note */}
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
           <span>تماسها: {allPhones}</span>
-          <span style={{ position: "relative", display: "inline-block", fontSize: "10px" }}>
-            <span style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", fontSize: "11px", fontWeight: "bold", whiteSpace: "nowrap" }}>مهر امضا</span>
+          <span style={{ position: "relative", display: "inline-block", fontSize: "12px" }}>
+            <span style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", fontSize: "13px", fontWeight: "bold", whiteSpace: "nowrap" }}>مهر امضا</span>
             نوت: بدون مهر و امضای اعتباری ندارد
           </span>
         </div>

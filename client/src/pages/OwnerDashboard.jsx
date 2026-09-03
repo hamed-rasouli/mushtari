@@ -74,17 +74,17 @@ export default function OwnerDashboard() {
     },
     {
       title: "درآمد خالص",
-      value: `${formatNumber(revenue)} افغانی`,
+      value: `${formatNumber(revenue)} دالر`,
       icon: DollarSign,
       color: "bg-yellow-500",
       change: revenue >= 0 ? "مثبت" : "منفی",
     },
     {
       title: "میانگین تراکنش",
-      value: `${formatNumber(transactions.length ? Math.round(revenue / transactions.length) : 0)} افغانی`,
+      value: `${formatNumber(transactions.length ? Math.round(revenue / transactions.length) : 0)} دالر`,
       icon: TrendingUp,
       color: "bg-purple-500",
-      change: `${formatNumber(customers.length ? Math.round(totalCredit / customers.length) : 0)} افغانی به ازای هر مشتری`,
+      change: `${formatNumber(customers.length ? Math.round(totalCredit / customers.length) : 0)} دالر به ازای هر مشتری`,
     },
   ];
 
@@ -142,7 +142,7 @@ export default function OwnerDashboard() {
                     </div>
                   </div>
                   <div className="text-end">
-                    <p className="font-medium text-green-600">+{formatNumber(t.amount)} افغانی</p>
+                    <p className="font-medium text-green-600">+{formatNumber(t.amount)} دالر</p>
                   </div>
                 </div>
               ))
@@ -168,7 +168,7 @@ export default function OwnerDashboard() {
                     </div>
                   </div>
                   <div className="text-end">
-                    <p className="text-sm font-medium text-gray-900">{formatNumber(c.accountBalance || 0)} افغانی</p>
+                    <p className="text-sm font-medium text-gray-900">{formatNumber(c.accountBalance || 0)} دالر</p>
                     <p className="text-sm text-gray-500">
                       {c.createdAt ? toShamsi(c.createdAt) : ""}
                     </p>
